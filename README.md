@@ -1,6 +1,8 @@
-# Romajin
+# Romajin v1
 ![thumbnail](docs/romajin.png)
 Romajin is an extension that serves as your guru within Spotify, offering both a Romaji converter and translator functionalities.
+
+> v1 is an Extension 
 
 ## Features
 - [x] Japanese Lyrics Converter
