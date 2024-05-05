@@ -1,3 +1,6 @@
 {
-  "nameId": "romajin"
+  "displayName": "romajin",
+  "nameId": "romajin",
+  "icon": "assets/images/icon.svg",
+  "activeIcon": "assets/images/icon.svg"
 }

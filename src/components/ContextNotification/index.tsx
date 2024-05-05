@@ -1,5 +1,5 @@
 import React from "react";
-import '../styles/context-notification.scss'
+import './_context-notification.scss'
 
 export default function ContextNotification(
   { ori, romaji, translated }: { ori: string, romaji?: string, translated?: string }

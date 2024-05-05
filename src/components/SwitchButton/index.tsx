@@ -1,4 +1,4 @@
-import '../styles/switch-button.scss'
+import './_switch-button.scss'
 import React, { HtmlHTMLAttributes } from "react";
 
 export default function SwitchButton(

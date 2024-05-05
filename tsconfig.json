@@ -13,24 +13,12 @@
     "paths": {
       "@/*": [
         "src/*"
-      ],
-      "@utils/*": [
-        "src/utils/*"
-      ],
-      "@types/*": [
-        "src/types/*"
-      ],
-      "@services/*": [
-        "src/services/*"
-      ],
-      "@components/*": [
-        "src/components/*"
-      ],
+      ]
     },
     "typeRoots": [
       "./node_modules/@types",
       "./src/types"
-    ],
+    ]
   },
   "include": [
     "./src/**/*.*"

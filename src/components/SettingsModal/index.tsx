@@ -1,6 +1,6 @@
-import '../styles/romajin-settings.scss'
+import './_settings-modal.scss'
 import React, { useEffect, useState } from 'react'
-import SwitchButton from './SwitchButton'
+import SwitchButton from '../SwitchButton'
 import { supportedLanguages } from '@translate-tools/core/translators/GoogleTranslator'
 import { TranslateSettingModel } from '@/models/TranslateSettingModel'
 import { TranslatorProvider, settingService } from '@/services/setting.service'

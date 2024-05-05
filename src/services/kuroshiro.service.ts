@@ -1,4 +1,4 @@
-import { KuroshiroBuilder } from "@utils/kuromojiBuilder";
+import { KuroshiroBuilder } from "@/utils/kuromojiBuilder";
 import { settingService } from "./setting.service";
 
 export class KuroshiroService {
