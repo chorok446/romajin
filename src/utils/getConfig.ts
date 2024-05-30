@@ -1,4 +1,4 @@
-function getConfig<T>(name: string, defaultVal?: T): T {
+function getConfig<T>(name: string, { shouldParse, defaultVal }: { shouldParse?: boolean; defaultVal?: T } = {}): T {
   const value = localStorage.getItem(name);
-  return value ? value === "true" : defaultVal;
+  return value ? (shouldParse ? JSON.parse(value) : value) : defaultVal;
 }
