@@ -1,6 +1,6 @@
 export type LyricVisualSettingModel = {
-  colorful: string
-  noise: string
+  colorful: boolean
+  noise: boolean
   "background-color": string
   "active-color": string
   "inactive-color": string
@@ -10,10 +10,10 @@ export type LyricVisualSettingModel = {
   "lines-after": string
   "font-size": string
   "translation-mode": string
-  "translate": string
-  "fade-blur": string
+  "translate": boolean
+  "fade-blur": boolean
   "fullscreen-key": string
-  "synced-compact": string
-  "dual-genius": string
+  "synced-compact": boolean
+  "dual-genius": boolean
   delay: number
 } 

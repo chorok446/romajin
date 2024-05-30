@@ -1,7 +1,7 @@
 import { LyricMode } from "@/enums/LyricMode"
 
 type ProviderType = {
-  on: string,
+  on: boolean,
   desc: string,
   modes: LyricMode[]
 }
@@ -10,7 +10,7 @@ export enum LyricProvider {
   netease = "netease",
   musixmatch = "musixmatch",
   spotify = "spotify",
-  genis = "genis",
+  genius = "genius",
 }
 
 type MusixmatchProviderType = ProviderType & { token: string };
