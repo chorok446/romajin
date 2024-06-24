@@ -9,7 +9,7 @@ export enum TranslatorProvider {
 const DEFAULT_TRANSLATOR_SETTING: TranslateSettingModel = {
   active: true,
   targetLanguage: 'en',
-  corsProxy: '',
+  corsProxy: 'https://web-production-05c1.up.railway.app/',
   provider: TranslatorProvider.GOOGLE
 }
 
