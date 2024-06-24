@@ -16214,7 +16214,7 @@
   var DEFAULT_TRANSLATOR_SETTING = {
     active: true,
     targetLanguage: "en",
-    corsProxy: "",
+    corsProxy: "https://web-production-05c1.up.railway.app/",
     provider: "google" /* GOOGLE */
   };
   var DEFAULT_KUROSHIRO_SETTING = {
@@ -16645,7 +16645,7 @@ m153 -160 c26 -90 76 -282 76 -291 0 -8 -31 -12 -100 -12 -69 0 -100 4 -100
       var el = document.createElement('style');
       el.id = `romajin`;
       el.textContent = (String.raw`
-  /* ../../../../../../var/folders/pd/qsy0fv9j0ts43m9j8cbg5r5r0000gn/T/tmp-87076-rusmiv98Ph1n/18e7a033ff40/lyric-text.css */
+  /* ../../../../../../var/folders/pd/qsy0fv9j0ts43m9j8cbg5r5r0000gn/T/tmp-81934-HRKJ0MnxfqPW/1904967a3d50/lyric-text.css */
 .lyrics-lyricsContent-lyric:first-child {
   margin-top: 2rem;
 }
@@ -16659,13 +16659,13 @@ m153 -160 c26 -90 76 -282 76 -291 0 -8 -31 -12 -100 -12 -69 0 -100 4 -100
   margin-bottom: -1rem;
 }
 
-/* ../../../../../../var/folders/pd/qsy0fv9j0ts43m9j8cbg5r5r0000gn/T/tmp-87076-rusmiv98Ph1n/18e7a03407b2/context-notification.css */
+/* ../../../../../../var/folders/pd/qsy0fv9j0ts43m9j8cbg5r5r0000gn/T/tmp-81934-HRKJ0MnxfqPW/1904967a44d2/context-notification.css */
 .sub {
   font-size: 12px;
   font-weight: 100;
 }
 
-/* ../../../../../../var/folders/pd/qsy0fv9j0ts43m9j8cbg5r5r0000gn/T/tmp-87076-rusmiv98Ph1n/18e7a0340771/romajin-settings.css */
+/* ../../../../../../var/folders/pd/qsy0fv9j0ts43m9j8cbg5r5r0000gn/T/tmp-81934-HRKJ0MnxfqPW/1904967a44d1/romajin-settings.css */
 .romajin-settings .setting-box {
   margin: 1rem 0rem;
 }
@@ -16727,7 +16727,7 @@ m153 -160 c26 -90 76 -282 76 -291 0 -8 -31 -12 -100 -12 -69 0 -100 4 -100
   font-size: 0.8rem;
 }
 
-/* ../../../../../../var/folders/pd/qsy0fv9j0ts43m9j8cbg5r5r0000gn/T/tmp-87076-rusmiv98Ph1n/18e7a0340863/switch-button.css */
+/* ../../../../../../var/folders/pd/qsy0fv9j0ts43m9j8cbg5r5r0000gn/T/tmp-81934-HRKJ0MnxfqPW/1904967a45d3/switch-button.css */
 .switch {
   position: relative;
   display: inline-block;
