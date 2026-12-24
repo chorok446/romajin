@@ -14,7 +14,7 @@ This is a fork of [Richie-Z/romajin](https://github.com/Richie-Z/romajin), updat
 
 - Furigana above the original kanji, or hiragana, katakana or romaji below each line
 - Optional translation above each line
-- Right-click a Japanese song title and choose **Help me Guru!** to see its reading and translation
+- Right-click a Japanese song title and choose **Show reading and translation** to see its reading and translation
 
 Readings come from a dictionary, so they can be wrong where a singer uses an unusual reading.
 
@@ -58,14 +58,14 @@ If the extension disappears after a Spotify update, run `spicetify backup apply`
 
 ## Settings
 
-Open the profile menu and choose **Romajin Settings**.
+Open the profile menu and choose **Romajin Settings**. The extension uses Spotify's language if it is English, Korean or Japanese, and English otherwise.
 
 | Setting | Description |
 | --- | --- |
 | Enabled | Turns the translation on or off |
-| Target Language | Language of the translation, e.g. `en` or `ko` |
-| Convert To | `hiragana`, `katakana` or `romaji` |
-| Convert Mode | `furigana` shows the reading above the kanji. `normal`, `spaced` and `okurigana` show it below the line |
+| Translate to | Language of the translation. Spotify's language by default |
+| Script | Hiragana, katakana or romaji |
+| Display | Shows the reading above the kanji or below the line |
 
 Lyric lines are sent to Google Translate when the translation is enabled. The dictionary is loaded from jsDelivr.
 

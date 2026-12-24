@@ -1,10 +1,6 @@
+import { getDefaultTargetLanguage } from "@/utils";
 import { KuroshiroSettingModel } from "@/models/KuroshiroSettingModel";
 import { TranslateSettingModel } from "@/models/TranslateSettingModel"
-
-const DEFAULT_TRANSLATOR_SETTING: TranslateSettingModel = {
-  active: true,
-  targetLanguage: 'en'
-}
 
 const DEFAULT_KUROSHIRO_SETTING: KuroshiroSettingModel = {
   to: "romaji",
@@ -17,7 +13,7 @@ export class SettingService {
 
   public getTranslatorSetting(): TranslateSettingModel {
     const localData = localStorage.getItem(this.translatorSettingKey);
-    return localData ? JSON.parse(localData) : DEFAULT_TRANSLATOR_SETTING
+    return localData ? JSON.parse(localData) : { active: true, targetLanguage: getDefaultTargetLanguage() }
   }
 
   public setTranslatorSetting(setting: TranslateSettingModel) {

@@ -1,4 +1,4 @@
-import { getContextText, isJapanese, isOutsidePlayer } from "@/utils";
+import { getContextText, isJapanese, isOutsidePlayer, t } from "@/utils";
 import { kuroshiroService } from "./kuroshiro.service";
 import { translatorService } from "./translator.service";
 import { settingService } from "./setting.service";
@@ -120,7 +120,7 @@ export class RomajinService {
     let selectedText = "";
 
     this.contextMenu = new Spicetify.ContextMenu.Item(
-      "Help me Guru!",
+      t('contextMenu'),
       async () => {
         const ori = selectedText;
         const translated = settingService.getTranslatorSetting().active

@@ -1,3 +1,5 @@
+import { t } from '@/utils';
+
 const REFRESH_MS = 250;
 
 type Track = { name?: string, artists?: { name: string }[], metadata?: Record<string, string> }
@@ -43,13 +45,13 @@ export class PlayerPanel {
   private readonly cover = document.createElement('img');
   private readonly title = document.createElement('div');
   private readonly artist = document.createElement('div');
-  private readonly progress = this.slider('Seek', 'change', (val) => Spicetify.Player.seek(Math.round(val * Spicetify.Player.getDuration())));
+  private readonly progress = this.slider(t('seek'), 'change', (val) => Spicetify.Player.seek(Math.round(val * Spicetify.Player.getDuration())));
   private readonly elapsed = document.createElement('span');
   private readonly remaining = document.createElement('span');
-  private readonly shuffle = this.button('Shuffle', () => Spicetify.Player.toggleShuffle());
-  private readonly play = this.button('Play or pause', () => Spicetify.Player.togglePlay());
-  private readonly repeat = this.button('Repeat', () => Spicetify.Player.toggleRepeat());
-  private readonly volume = this.slider('Volume', 'input', (val) => Spicetify.Player.setVolume(val));
+  private readonly shuffle = this.button(t('shuffle'), () => Spicetify.Player.toggleShuffle());
+  private readonly play = this.button(t('playPause'), () => Spicetify.Player.togglePlay());
+  private readonly repeat = this.button(t('repeat'), () => Spicetify.Player.toggleRepeat());
+  private readonly volume = this.slider(t('volume'), 'input', (val) => Spicetify.Player.setVolume(val));
   /** Click the native buttons, which open Spotify's own side panels next to the lyrics. */
   private readonly panelButtons = NATIVE_BUTTONS.map(({ key, icon: name }) => {
     const button = this.button(getLabel(key), () => getNativeButton(key)?.click());
@@ -60,6 +62,7 @@ export class PlayerPanel {
 
   public constructor() {
     this.element.className = 'romajin-player';
+    this.play.className = 'romajin-player-play';
     this.cover.alt = '';
     this.element.append(this.cover);
 
@@ -73,9 +76,9 @@ export class PlayerPanel {
 
     this.add('div', 'romajin-player-times').append(this.elapsed, this.remaining);
 
-    const previous = this.button('Previous', () => Spicetify.Player.back());
+    const previous = this.button(t('previous'), () => Spicetify.Player.back());
     previous.innerHTML = icon('skip-back');
-    const next = this.button('Next', () => Spicetify.Player.next());
+    const next = this.button(t('next'), () => Spicetify.Player.next());
     next.innerHTML = icon('skip-forward');
     this.shuffle.innerHTML = icon('shuffle');
     this.add('div', 'romajin-player-controls').append(this.shuffle, previous, this.play, next, this.repeat);

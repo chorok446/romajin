@@ -1,8 +1,8 @@
 import './_settings-modal.scss'
 import React, { useEffect, useState } from 'react'
 import SwitchButton from '../SwitchButton'
-import { LANGUAGES } from '@/constants/LANGUAGES'
 import { TranslateSettingModel } from '@/models/TranslateSettingModel'
+import { getLanguageNames, t } from '@/utils'
 import { settingService } from '@/services/setting.service'
 import { KuroshiroMode, KuroshiroSettingModel, KuroshiroTo } from '@/models/KuroshiroSettingModel'
 
@@ -21,41 +21,41 @@ export default function SettingModal() {
   return (
     <div className='romajin-settings'>
       <div className='setting-box'>
-        <p className='title'>Translate</p>
+        <p className='title'>{t('translation')}</p>
         <div className={`card ${translate ? 'active' : null}`}>
           <div className='input'>
-            <div className="title">Enabled</div>
+            <div className="title">{t('enabled')}</div>
             <SwitchButton
               onChange={(e) => setTranslate((data) => ({ ...data, active: e as boolean }))}
               defaultChecked={translate.active}
             />
           </div>
-          <p className="description">Enable the translator</p>
+          <p className="description">{t('enabledDescription')}</p>
         </div>
         {translate.active && (
           <div className="translate-child">
             <div className="card child">
               <div className='input'>
-                <div className="title">Target Language</div>
+                <div className="title">{t('targetLanguage')}</div>
                 <select
                   className="input-field"
                   onChange={(e) => setTranslate((data) => ({ ...data, targetLanguage: e.target.value }))}
                 >
-                  {LANGUAGES.map((lang) =>
+                  {getLanguageNames().map(({ code, name }) =>
                     <option
-                      value={lang}
-                      key={lang}
-                      selected={lang === translate.targetLanguage}>{lang}</option>
+                      value={code}
+                      key={code}
+                      selected={code === translate.targetLanguage}>{name}</option>
                   )}
                 </select>
               </div>
             </div>
           </div>
         )}
-        <p className='title'>Romaji Setting</p>
+        <p className='title'>{t('reading')}</p>
         <div className="card">
           <div className='input'>
-            <div className="title">Convert To</div>
+            <div className="title">{t('convertTo')}</div>
             <select
               className="input-field"
               onChange={(e) => setKuroshiro((data) => ({ ...data, to: e.target.value as `${KuroshiroTo}` }))}
@@ -64,15 +64,15 @@ export default function SettingModal() {
                 <option
                   value={to}
                   key={to}
-                  selected={to === kuroshiro.to}>{to}</option>
+                  selected={to === kuroshiro.to}>{t(to)}</option>
               )}
             </select>
           </div>
-          <p className="description">Target syllabary [hiragana, katakana, romaji]</p>
+          <p className="description">{t('convertToDescription')}</p>
         </div>
         <div className="card">
           <div className='input'>
-            <div className="title">Convert Mode</div>
+            <div className="title">{t('convertMode')}</div>
             <select
               className="input-field"
               onChange={(e) => setKuroshiro((data) => ({ ...data, mode: e.target.value as `${KuroshiroMode}` }))}
@@ -81,11 +81,11 @@ export default function SettingModal() {
                 <option
                   value={mode}
                   key={mode}
-                  selected={mode === kuroshiro.mode}>{mode}</option>
+                  selected={mode === kuroshiro.mode}>{t(mode)}</option>
               )}
             </select>
           </div>
-          <p className="description">Convert mode [normal, spaced, okurigana, furigana]</p>
+          <p className="description">{t('convertModeDescription')}</p>
         </div>
       </div>
     </div>

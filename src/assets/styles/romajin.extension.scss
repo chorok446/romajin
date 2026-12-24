@@ -144,7 +144,7 @@ div:has(+ .romajin-furigana) {
     &:active { transform: scale(0.94); }
     &:focus-visible { outline: 2px solid #fff; }
 
-    &[aria-label="Play or pause"] {
+    &.romajin-player-play {
       width: 3em;
       height: 3em;
     }
