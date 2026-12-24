@@ -66,6 +66,18 @@ div:has(+ .romajin-furigana) {
     }
   }
 
+  /* Lyrics, or Spotify's loading and error states, which would end up behind the background. */
+  > div:nth-child(2) {
+    position: relative;
+
+    > span {
+      margin-inline: 32px;
+      font-family: var(--romajin-font);
+      font-size: clamp(20px, 2cqi, 32px);
+      opacity: 0.6;
+    }
+  }
+
   div[dir="auto"] {
     font-size: clamp(28px, 4.5cqi, 56px);
     line-height: 1.2;
