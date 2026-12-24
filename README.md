@@ -35,6 +35,16 @@ The look can't be turned off separately, and its colors take precedence over Mar
 
 The version in the Spicetify Marketplace is the original one. To install this fork:
 
+### Windows
+
+Install Spotify from spotify.com, log in, then run this in PowerShell (not as administrator):
+
+```powershell
+iwr -useb https://raw.githubusercontent.com/chorok446/romajin/master/install.ps1 | iex
+```
+
+### Manual
+
 1. Copy [romajin.js](./romajin.js) into the `Extensions` folder of your Spicetify directory. `spicetify config-dir` opens that directory.
 2. Enable it:
 
