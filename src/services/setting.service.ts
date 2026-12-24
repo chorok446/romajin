@@ -1,16 +1,9 @@
 import { KuroshiroSettingModel } from "@/models/KuroshiroSettingModel";
 import { TranslateSettingModel } from "@/models/TranslateSettingModel"
 
-export enum TranslatorProvider {
-  GOOGLE = "google",
-  YANDEX = "yandex"
-}
-
 const DEFAULT_TRANSLATOR_SETTING: TranslateSettingModel = {
   active: true,
-  targetLanguage: 'en',
-  corsProxy: 'https://web-production-05c1.up.railway.app/',
-  provider: TranslatorProvider.GOOGLE
+  targetLanguage: 'en'
 }
 
 const DEFAULT_KUROSHIRO_SETTING: KuroshiroSettingModel = {
@@ -29,6 +22,7 @@ export class SettingService {
 
   public setTranslatorSetting(setting: TranslateSettingModel) {
     localStorage.setItem(this.translatorSettingKey, JSON.stringify(setting))
+    window.dispatchEvent(new Event('romajin:settings'))
   }
 
   public getKuroshiroSetting(): KuroshiroSettingModel {
@@ -38,6 +32,7 @@ export class SettingService {
 
   public setKuroshiroSetting(setting: KuroshiroSettingModel) {
     localStorage.setItem(this.kuroshiroSettingKey, JSON.stringify(setting))
+    window.dispatchEvent(new Event('romajin:settings'))
   }
 }
 

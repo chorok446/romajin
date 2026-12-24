@@ -1,30 +1,26 @@
-import './assets/styles/romajin.custom-app.scss'
-import React from 'react'
+import React from 'react';
+import './assets/styles/romajin.extension.scss';
+import SettingsModal from '@/components/SettingsModal';
+import { TRANSLATE_ICON } from '@/constants/TRANSLATE_ICON';
+import { romajinService } from '@/services/romajin.service';
+import { waitForSpicetify } from '@/utils';
 
-class App extends React.Component<{}, { count: number }> {
-  state = {
-    count: 0,
-  };
+export default async function main() {
+  await waitForSpicetify();
 
-  stopConfettiTimeout: NodeJS.Timeout | null = null;
+  // Registered before init() so settings stay reachable if the dictionary fails to load.
+  new Spicetify.Menu.Item(
+    'Romajin Settings',
+    false,
+    () => {
+      Spicetify.PopupModal.display({
+        title: 'Romajin Settings',
+        content: React.createElement(SettingsModal) as any,
+        isLarge: true
+      })
+    },
+    TRANSLATE_ICON as any
+  ).register()
 
-  onButtonClick = () => {
-    this.setState((state) => {
-      return {
-        count: state.count + 1,
-      }
-    });
-  };
-
-  render() {
-    return <>
-      <div className="container">
-        <div className="title">{"My Custom App!"}</div>
-        <button className="button" onClick={this.onButtonClick}>{"Count up"}</button>
-        <div className="counter">{this.state.count}</div>
-      </div>
-    </>
-  }
+  await romajinService.init()
 }
-
-export default App;

@@ -5,10 +5,6 @@ const kuromojiPath =
 
 const dictPath = 'https:/cdn.jsdelivr.net/npm/kuromoji@0.1.2/dict';
 
-type ExtendedXMLHttpRequest = XMLHttpRequest & {
-  realOpen: (method: string, url: string | URL, async: boolean) => void;
-};
-
 export class KuroshiroBuilder {
   constructor() {
     this.addScript(kuroshiroPath);
@@ -27,9 +23,12 @@ export class KuroshiroBuilder {
     // eslint-disable-next-line new-cap
     const kuroshiro = new (Kuroshiro as any).default();
 
-    this.applyKuromojiFix();
-
-    await kuroshiro.init(new KuromojiAnalyzer({ dictPath }));
+    const restoreXHR = this.applyKuromojiFix();
+    try {
+      await kuroshiro.init(new KuromojiAnalyzer({ dictPath }));
+    } finally {
+      restoreXHR();
+    }
 
     return kuroshiro;
   }
@@ -38,32 +37,20 @@ export class KuroshiroBuilder {
    * Fix an issue with kuromoji when loading dict from external urls
    * See: https://github.com/takuyaa/kuromoji.js/issues/37
    * Adapted from: https://github.com/mobilusoss/textlint-browser-runner/pull/7
+   * @returns A function that restores the original XMLHttpRequest.
    */
-  private applyKuromojiFix(): void {
-    const prototype = XMLHttpRequest.prototype as ExtendedXMLHttpRequest;
+  private applyKuromojiFix(): () => void {
+    const prototype = XMLHttpRequest.prototype as any;
+    const realOpen = prototype.open;
 
-    if (typeof prototype.realOpen !== 'undefined') {
-      return;
-    }
-
-    // eslint-disable-next-line @typescript-eslint/unbound-method
-    prototype.realOpen = prototype.open;
-
-    (prototype as any).open = function(
-      method: string,
-      url: string,
-      async: boolean,
-    ) {
-      if (url.indexOf(dictPath.replace('https://', 'https:/')) === 0) {
-        this.realOpen(
-          method,
-          url.replace('https:/', 'https://'),
-          async,
-        );
-      } else {
-        this.realOpen(method, url, async);
-      }
+    prototype.open = function(method: string, url: string | URL, ...rest: unknown[]) {
+      const fixed = typeof url === 'string' && url.startsWith(dictPath)
+        ? url.replace('https:/', 'https://')
+        : url;
+      return realOpen.call(this, method, fixed, ...rest);
     };
+
+    return () => { prototype.open = realOpen; };
   }
 
   private addScript(url: string): void {

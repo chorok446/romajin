@@ -23,10 +23,10 @@ export class KuroshiroService {
       return '';
     }
 
-    return await this.kuroshiro.convert(value, {
-      to: settingService.getKuroshiroSetting().to,
-      mode: settingService.getKuroshiroSetting().mode
-    });
+    const { to, mode } = settingService.getKuroshiroSetting();
+    // Furigana output is rendered as HTML and kuroshiro doesn't escape its input.
+    const input = mode === 'furigana' ? value.replace(/&/g, '＆').replace(/</g, '＜').replace(/>/g, '＞') : value;
+    return await this.kuroshiro.convert(input, { to, mode });
   }
 }
 

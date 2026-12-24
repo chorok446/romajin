@@ -1,9 +1,9 @@
 import './_settings-modal.scss'
 import React, { useEffect, useState } from 'react'
 import SwitchButton from '../SwitchButton'
-import { supportedLanguages } from '@translate-tools/core/translators/GoogleTranslator'
+import { LANGUAGES } from '@/constants/LANGUAGES'
 import { TranslateSettingModel } from '@/models/TranslateSettingModel'
-import { TranslatorProvider, settingService } from '@/services/setting.service'
+import { settingService } from '@/services/setting.service'
 import { KuroshiroMode, KuroshiroSettingModel, KuroshiroTo } from '@/models/KuroshiroSettingModel'
 
 export default function SettingModal() {
@@ -41,7 +41,7 @@ export default function SettingModal() {
                   className="input-field"
                   onChange={(e) => setTranslate((data) => ({ ...data, targetLanguage: e.target.value }))}
                 >
-                  {supportedLanguages.map((lang) =>
+                  {LANGUAGES.map((lang) =>
                     <option
                       value={lang}
                       key={lang}
@@ -49,33 +49,6 @@ export default function SettingModal() {
                   )}
                 </select>
               </div>
-            </div>
-            <div className="card child">
-              <div className='input'>
-                <div className="title">Translator Provider</div>
-                <select
-                  className="input-field"
-                  onChange={(e) => setTranslate((data) => ({ ...data, provider: e.target.value as `${TranslatorProvider}` }))}
-                >
-                  {Object.values(TranslatorProvider).map((provider) =>
-                    <option
-                      value={provider}
-                      key={provider}
-                      selected={provider === translate.provider}>{provider}</option>
-                  )}
-                </select>
-              </div>
-            </div>
-            <div className="card child">
-              <div className='input'>
-                <div className="title">CORS Proxy</div>
-                <input type="text"
-                  className='input-field'
-                  onChange={(e) => setTranslate((data) => ({ ...data, corsProxy: e.target.value }))}
-                  defaultValue={translate.corsProxy ?? ''}
-                />
-              </div>
-              <p className="description">Must be filled, Accessing the Translate API is blocked by CORS if not accessing through a proxy.<a href='https://github.com/Richie-Z/romajin/issues/1#issuecomment-2017152225'> Read this issue </a></p>
             </div>
           </div>
         )}
