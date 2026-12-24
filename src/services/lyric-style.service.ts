@@ -4,6 +4,7 @@ import { isOutsidePlayer } from '@/utils';
 const WRAPPER_SELECTOR = '[style*="--lyrics-color-active"]';
 const SCROLL_IDLE_MS = 2500;
 const BACKDROP_SIZE = 128;
+const CINEMA_MODES = ['artwork', 'hero', 'canvas'];
 
 /**
   * Blurs the cover once into a small image, which is cheaper to draw than a CSS filter over the
@@ -32,7 +33,7 @@ export class LyricStyleService {
   /** Classes and states of the lines after the last run of markLines(). */
   private readonly lineKeys = new WeakMap<Element, string>();
   private panel!: PlayerPanel;
-  /** Laid over the cover and artist photo modes of Spotify's fullscreen view. */
+  /** Laid over the cover, artist photo and Canvas modes of Spotify's fullscreen view. */
   private readonly cinemaPage = document.createElement('div');
 
   public init() {
@@ -129,13 +130,13 @@ export class LyricStyleService {
   private updateCinemaPage(): boolean {
     const cinema = document.querySelector('.over-cinema-scroll')?.parentElement;
     const mode = cinema?.querySelector<HTMLButtonElement>('button[role="radio"][aria-checked="true"]')?.value;
-    if (!cinema || (mode !== 'artwork' && mode !== 'hero')) {
+    if (!cinema || !mode || !CINEMA_MODES.includes(mode)) {
       this.cinemaPage.remove();
-      document.documentElement.removeAttribute('data-romajin-artist');
+      document.documentElement.removeAttribute('data-romajin-cinema');
       return false;
     }
 
-    document.documentElement.toggleAttribute('data-romajin-artist', mode === 'hero');
+    document.documentElement.dataset.romajinCinema = mode;
     this.cinemaPage.className = `romajin-cinema romajin-${mode}`;
     if (this.cinemaPage.parentElement === cinema && this.cinemaPage.contains(this.panel.element)) return true;
 

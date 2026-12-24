@@ -23,6 +23,7 @@ Readings come from a dictionary, so they can be wrong where a singer uses an unu
 - Full page lyrics next to the cover and playback controls, over a blurred cover
 - The current line is highlighted, the next ones are blurred by distance
 - Matching cover and artist photo modes, and a centered player for tracks without lyrics
+- Canvas mode with the video next to the player
 - Queue and device buttons in the player that open Spotify's own panels
 - Colors, fonts, corners and motion across the whole app
 

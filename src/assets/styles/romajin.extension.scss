@@ -276,14 +276,14 @@ div:has(+ .romajin-furigana) {
     grid-area: 1 / 1;
   }
 
-  /* Doubled to win over the two column layout. */
-  .romajin-player.romajin-player {
+  /* Doubled to win over the two column layout, which Canvas mode uses as well. */
+  &:not(.romajin-canvas) .romajin-player.romajin-player {
     display: flex;
     width: 100cqi;
+  }
 
-    > * {
-      pointer-events: auto;
-    }
+  .romajin-player > * {
+    pointer-events: auto;
   }
 }
 
@@ -327,7 +327,8 @@ div:has(+ .romajin-furigana) {
 }
 
 /* Spotify's own track info, which appears when the mouse rests. */
-[data-romajin-artist] [style*="--cinema-mode-bg-image"] > div:nth-child(n + 3) {
+[data-romajin-cinema="hero"] [style*="--cinema-mode-bg-image"] > div:nth-child(n + 3),
+[data-romajin-player][data-romajin-cinema="canvas"] [style*="--cinema-mode-bg-color-from"] > div:nth-child(n + 3) {
   visibility: hidden;
 }
 
@@ -335,6 +336,32 @@ div:has(+ .romajin-furigana) {
    for every frame. */
 [data-romajin-player] [style*="--cinema-mode-bg-color-from"] > div {
   transition: none;
+}
+
+/* The player sits where it does next to the lyrics, and Spotify's video takes the place of
+   the lyrics. The background goes behind the video, so it can't be part of the overlay. */
+.romajin-canvas > div:first-child::before {
+  content: none;
+}
+
+[data-romajin-cinema="canvas"] [style*="--cinema-mode-bg-color-from"] {
+  isolation: isolate;
+}
+
+[data-romajin-cinema="canvas"] [style*="--cinema-mode-bg-color-from"] > div:first-child {
+  background: #1c1c1e var(--romajin-backdrop, none) center / cover;
+}
+
+/* Narrower pages have no player, there the video stays centered. */
+[data-romajin-player][data-romajin-cinema="canvas"] [style*="--cinema-mode-bg-color-from"] > div:nth-child(2) {
+  box-sizing: border-box;
+  padding-inline-start: 45%;
+
+  > div {
+    --cinema-canvas-height: min(76vh, 80cqi);
+    border-radius: 16px;
+    box-shadow: 0 12px 48px rgba(0, 0, 0, 0.4);
+  }
 }
 
 /* Two columns; narrower pages keep the lyrics only. */
