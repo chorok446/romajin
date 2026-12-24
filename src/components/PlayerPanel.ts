@@ -10,6 +10,14 @@ function setText(el: HTMLElement, text: string) {
   if (el.textContent !== text) el.textContent = text;
 }
 
+/**
+ * The stylesheet shows the time from the attribute. Spotify's scrollbar measures the whole page
+ * again after every change of a text or style in it, but ignores data attributes.
+ */
+function setTime(el: HTMLElement, time: string) {
+  if (el.dataset.time !== time) el.dataset.time = time;
+}
+
 /** Buttons of the hidden playback bar, by the translation key of their label. */
 export const NATIVE_BUTTONS = [
   { key: 'playback-control.queue', icon: 'queue' },
@@ -99,8 +107,8 @@ export class PlayerPanel {
     const position = this.dragging === this.progress
       ? this.progress.valueAsNumber * duration
       : Math.min(Player.getProgress(), duration);
-    setText(this.elapsed, Player.formatTime(position));
-    setText(this.remaining, `-${Player.formatTime(duration - position)}`);
+    setTime(this.elapsed, Player.formatTime(position));
+    setTime(this.remaining, `-${Player.formatTime(duration - position)}`);
     this.setSlider(this.progress, position / duration);
     this.setSlider(this.volume, Player.getVolume());
 
@@ -126,7 +134,6 @@ export class PlayerPanel {
 
   private setSlider(slider: HTMLInputElement, value: number) {
     if (this.dragging !== slider) slider.value = String(value);
-    slider.style.setProperty('--value', `${slider.valueAsNumber * 100}%`);
   }
 
   private add(tag: string, className: string) {

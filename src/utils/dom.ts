@@ -1,3 +1,8 @@
+/** The player updates its own text several times per second, which never affects the lyrics. */
+export function isOutsidePlayer({ target }: MutationRecord): boolean {
+  return !(target instanceof Element ? target : target.parentElement)?.closest('.romajin-player');
+}
+
 export function getContextText(): string | null {
   const elements = document.querySelector('[data-context-menu-open="true"]');
   if (elements === null) {

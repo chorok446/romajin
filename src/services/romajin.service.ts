@@ -1,4 +1,4 @@
-import { getContextText, isJapanese } from "@/utils";
+import { getContextText, isJapanese, isOutsidePlayer } from "@/utils";
 import { kuroshiroService } from "./kuroshiro.service";
 import { translatorService } from "./translator.service";
 import { settingService } from "./setting.service";
@@ -28,7 +28,9 @@ export class RomajinService {
 
     // Spotify remounts a line whenever it becomes (in)active. Observer callbacks run before
     // the next paint, so cached lines are restored without flickering.
-    new MutationObserver(() => this.renderLyric()).observe(document.body, { childList: true, subtree: true, characterData: true });
+    new MutationObserver((records) => {
+      if (records.some(isOutsidePlayer)) this.renderLyric();
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
     window.addEventListener('romajin:settings', () => this.renderLyric());
     Spicetify.Player.addEventListener('songchange', () => {
       this.cache.forEach((val, key) => { if (val.failed) this.cache.delete(key) })
@@ -43,7 +45,9 @@ export class RomajinService {
     const lines = document.querySelectorAll<HTMLElement>(LINE_SELECTOR);
     if (lines.length === 0) return;
 
-    const settings = JSON.stringify([settingService.getTranslatorSetting(), settingService.getKuroshiroSetting()]);
+    const kuroshiroSetting = settingService.getKuroshiroSetting();
+    const isFurigana = kuroshiroSetting.mode === 'furigana';
+    const settings = JSON.stringify([settingService.getTranslatorSetting(), kuroshiroSetting]);
     if (settings !== this.settings) {
       // Pending loads keep writing to the old map, so they can't mix with the new settings.
       this.settings = settings;
@@ -57,8 +61,8 @@ export class RomajinService {
       const text = original.textContent ?? '';
       const conversion = isJapanese(text) ? this.cache.get(text) : {};
       if (!conversion) missing.add(text);
-      this.renderSub(line, original, 'beforebegin', conversion?.translation);
-      this.renderSub(line, original, 'afterend', conversion?.romaji);
+      this.renderSub(line, original, 'beforebegin', false, conversion?.translation);
+      this.renderSub(line, original, 'afterend', isFurigana, conversion?.romaji);
     });
 
     if (missing.size > 0) this.load([...missing], this.cache);
@@ -68,13 +72,12 @@ export class RomajinService {
     * Adds, updates or removes one sub line. Must not touch the DOM when nothing changed,
     * otherwise the observer would trigger itself forever.
     */
-  private renderSub(line: HTMLElement, original: HTMLElement, position: 'beforebegin' | 'afterend', value?: string) {
+  private renderSub(line: HTMLElement, original: HTMLElement, position: 'beforebegin' | 'afterend', isFurigana: boolean, value?: string) {
     const current = line.querySelector<HTMLElement>(`:scope > .${SUB_CLASS}[data-position="${position}"]`);
     if (!value) {
       current?.remove();
       return;
     }
-    const isFurigana = position === 'afterend' && settingService.getKuroshiroSetting().mode === 'furigana';
     if (current?.dataset.value === value && current.classList.contains(FURIGANA_CLASS) === isFurigana) return;
 
     const sub = current ?? document.createElement('div');
