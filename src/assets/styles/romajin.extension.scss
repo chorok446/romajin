@@ -1,5 +1,97 @@
 .romajin-sub {
-  font-size: 0.6em;
-  font-weight: 400;
+  font-size: 0.55em;
+  font-weight: 600;
+  line-height: 1.35;
   opacity: 0.7;
+}
+
+/* Apple Music look. Only the full lyrics page starts with an empty background div, the panel doesn't. */
+[style*="--lyrics-color-active"]:has(> div:first-child:empty) {
+  --lyrics-color-active: #fff !important;
+  --lyrics-color-inactive: #fff !important;
+  --lyrics-color-passed: #fff !important;
+
+  > div:first-child {
+    overflow: clip;
+    isolation: isolate;
+
+    &::before {
+      content: "";
+      display: block;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      background: var(--romajin-cover, none) center / cover;
+      filter: blur(60px) saturate(1.6) brightness(0.5);
+      transform: scale(1.5);
+      animation: romajin-drift 40s ease-in-out infinite alternate;
+    }
+  }
+
+  div[dir="auto"] {
+    font-family: -apple-system, BlinkMacSystemFont, var(--encore-title-font-stack);
+    font-size: clamp(28px, 4.5cqi, 48px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    padding-block: 0.15em;
+  }
+
+  /* Spotify centers the active line; the margin moves it above the center. */
+  div[data-romajin-state="active"] {
+    scroll-margin-bottom: 20vh;
+  }
+}
+
+[style*="--lyrics-color-active"] div[dir="auto"][data-romajin-state] {
+  color: var(--lyrics-color-active);
+  font-weight: 800;
+  transform-origin: left center;
+  transition: opacity 0.5s ease, filter 0.5s ease, transform 0.5s ease;
+
+  &:not([data-romajin-state="active"]) {
+    opacity: 0.4;
+    filter: blur(calc(var(--romajin-distance) * 0.025em));
+    transform: scale(0.96);
+  }
+
+  &:not([data-romajin-state="active"]):hover {
+    opacity: 0.8;
+    filter: none;
+    text-decoration: none;
+  }
+
+  /* Spotify remounts lines that change state, so these run as animations instead of transitions. */
+  &[data-romajin-state="active"] {
+    animation: romajin-enter 0.5s ease;
+  }
+
+  &[data-romajin-state="past"] {
+    animation: romajin-leave 0.5s ease;
+  }
+}
+
+[data-romajin-scrolling] [style*="--lyrics-color-active"] div[dir="auto"][data-romajin-state] {
+  filter: none;
+}
+
+@keyframes romajin-enter {
+  from { opacity: 0.4; transform: scale(0.96); }
+}
+
+@keyframes romajin-leave {
+  from { opacity: 1; filter: none; transform: none; }
+}
+
+@keyframes romajin-drift {
+  from { transform: scale(1.5) rotate(-8deg); }
+  to { transform: scale(1.7) rotate(8deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [style*="--lyrics-color-active"] > div:first-child:empty::before,
+  [style*="--lyrics-color-active"] div[dir="auto"][data-romajin-state] {
+    animation: none;
+    transition: none;
+  }
 }

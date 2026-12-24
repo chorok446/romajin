@@ -3,6 +3,7 @@ import './assets/styles/romajin.extension.scss';
 import SettingsModal from '@/components/SettingsModal';
 import { TRANSLATE_ICON } from '@/constants/TRANSLATE_ICON';
 import { romajinService } from '@/services/romajin.service';
+import { lyricStyleService } from '@/services/lyric-style.service';
 import { waitForSpicetify } from '@/utils';
 
 export default async function main() {
@@ -22,5 +23,6 @@ export default async function main() {
     TRANSLATE_ICON as any
   ).register()
 
+  lyricStyleService.init()
   await romajinService.init()
 }
