@@ -311,8 +311,7 @@ div:has(+ .romajin-furigana) {
   .romajin-player.romajin-player {
     align-items: flex-start;
     justify-content: flex-end;
-    /* Above Spotify's info cards, which peek in from below. */
-    padding: 3em 3em 6em;
+    padding: 3em;
 
     > *,
     > input[type="range"] {
@@ -330,6 +329,11 @@ div:has(+ .romajin-furigana) {
 [data-romajin-cinema="hero"] [style*="--cinema-mode-bg-image"] > div:nth-child(n + 3),
 [data-romajin-player][data-romajin-cinema="canvas"] [style*="--cinema-mode-bg-color-from"] > div:nth-child(n + 3) {
   visibility: hidden;
+}
+
+/* Spotify moves its info cards up to peek in from below. Keep them out of sight until scrolling. */
+[data-romajin-player][data-romajin-cinema] div:has(> .over-cinema-scroll) [data-overlayscrollbars-viewport] > div:nth-child(2) > div {
+  transform: none !important;
 }
 
 /* Spotify animates a margin whenever its header comes or goes, which lays out all lyrics again
