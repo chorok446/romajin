@@ -1,7 +1,7 @@
 {
   "name": "Romajin",
-  "description": "Romajin is an extension that serves as your guru within Spotify, offering both a Romaji converter and translator functionalities.",
-  "preview": "docs/screenshoots/1.png",
+  "description": "Furigana, romaji and translations for Japanese lyrics, with an Apple Music look for Spotify.",
+  "preview": "docs/screenshots/lyrics.jpg",
   "main": "romajin.js",
   "readme": "README.md",
   "tags": [

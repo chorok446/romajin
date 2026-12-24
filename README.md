@@ -1,37 +1,75 @@
-# Romajin v1
-![thumbnail](docs/romajin.png)
-Romajin is an extension that serves as your guru within Spotify, offering both a Romaji converter and translator functionalities.
+# Romajin
+
+![Logo](docs/romajin.png)
+
+A [Spicetify](https://spicetify.app) extension that adds furigana, romaji and translations to Japanese lyrics, and gives Spotify an Apple Music look.
+
+This is a fork of [Richie-Z/romajin](https://github.com/Richie-Z/romajin), updated for current Spotify versions. Tested with Spotify 1.3.14 and Spicetify 2.46.7 on macOS.
+
+![Lyrics with furigana next to the player](docs/screenshots/lyrics.jpg)
 
 ## Features
 
-- [x] Japanese Lyrics Converter
-- [x] Japanese Translator
-- [x] Extension Settings
-- [x] Japanese Context Converter
-- [x] Change Translator Provider Settings
+### Lyrics
 
-## Screenshoots
+- Furigana above the original kanji, or hiragana, katakana or romaji below each line
+- Optional translation above each line
+- Right-click a Japanese song title and choose **Help me Guru!** to see its reading and translation
 
-![thumbnail](docs/screenshoots/1.png)
-![thumbnail](docs/screenshoots/2.png)
-![thumbnail](docs/screenshoots/3.png)
+Readings come from a dictionary, so they can be wrong where a singer uses an unusual reading.
 
-## Install Via Marketplace
+### Apple Music look
 
-1. Follow [Spicetify Marketplace](https://github.com/spicetify/spicetify-marketplace) readme and install it.
-2. Open Spotify App -> Marketplace -> Extensions
-3. Search `Romajin` Click Install Buttton. Done!
+- Full page lyrics next to the cover and playback controls, over a blurred cover
+- The current line is highlighted, the next ones are blurred by distance
+- Matching cover and artist photo modes, and a centered player for tracks without lyrics
+- Queue and device buttons in the player that open Spotify's own panels
+- Colors, fonts, corners and motion across the whole app
 
-## Install Manually:
+The look can't be turned off separately, and its colors take precedence over Marketplace color schemes.
 
-1. Copy [romajin.js](./romajin.js) into your Spicetify extensions directory. To see the the path of your Spicetify directory run this `spicetify config-dir`
-2. After putting [romajin.js](./romajin.js) into your Spicetify extension, run this command:
+![Artist photo mode](docs/screenshots/artist.jpg)
+![Album page](docs/screenshots/album.jpg)
 
-```
+## Install
+
+The version in the Spicetify Marketplace is the original one. To install this fork:
+
+1. Copy [romajin.js](./romajin.js) into the `Extensions` folder of your Spicetify directory. `spicetify config-dir` opens that directory.
+2. Enable it:
+
+```sh
 spicetify config extensions romajin.js
 spicetify apply
 ```
 
-## Contributions:
+If the extension disappears after a Spotify update, run `spicetify backup apply`.
 
-Contributions to Romajin are welcome! Feel free to submit bug reports, feature requests, or pull requests to help improve Romajin and enhance its functionality.
+## Settings
+
+Open the profile menu and choose **Romajin Settings**.
+
+| Setting | Description |
+| --- | --- |
+| Enabled | Turns the translation on or off |
+| Target Language | Language of the translation, e.g. `en` or `ko` |
+| Convert To | `hiragana`, `katakana` or `romaji` |
+| Convert Mode | `furigana` shows the reading above the kanji. `normal`, `spaced` and `okurigana` show it below the line |
+
+Lyric lines are sent to Google Translate when the translation is enabled. The dictionary is loaded from jsDelivr.
+
+## Troubleshooting
+
+**"Couldn't load the lyrics for this song"**: Spotify sometimes limits how often lyrics can be requested, for example after many restarts. Wait a while and try again.
+
+## Development
+
+```sh
+npm install
+npm run build        # builds romajin.js
+npm run build-local  # builds into the Spicetify Extensions folder
+```
+
+## Credits
+
+Romajin was created by [Richie-Z](https://github.com/Richie-Z). It uses [Kuroshiro](https://github.com/hexenq/kuroshiro) and [kuromoji.js](https://github.com/takuyaa/kuromoji.js) for the readings.
