@@ -1,0 +1,164 @@
+const REFRESH_MS = 250;
+
+type Track = { name?: string, artists?: { name: string }[], metadata?: Record<string, string> }
+
+function icon(name: Spicetify.Icon) {
+  return `<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">${Spicetify.SVGIcons[name]}</svg>`;
+}
+
+function setText(el: HTMLElement, text: string) {
+  if (el.textContent !== text) el.textContent = text;
+}
+
+/** Buttons of the hidden playback bar, by the translation key of their label. */
+const NATIVE_BUTTONS = [
+  { key: 'playback-control.queue', icon: 'queue' },
+  { key: 'playback-control.connect-picker', icon: 'computer' },
+] as const;
+
+/** Spicetify finds Locale by scanning Spotify's modules, so it can be missing. */
+function getLabel(key: string) {
+  return (Spicetify.Locale?.get(key) as string | undefined) ?? '';
+}
+
+export function getNativeButton(key: string) {
+  const label = getLabel(key);
+  return label === '' ? null : document.querySelector<HTMLButtonElement>(`.Root__now-playing-bar button[aria-label=${JSON.stringify(label)}]`);
+}
+
+/**
+ * Cover, track info and playback controls shown next to the lyrics.
+ * Plain DOM because it lives inside a node owned by Spotify's React tree.
+ */
+export class PlayerPanel {
+  public readonly element = document.createElement('div');
+  private readonly cover = document.createElement('img');
+  private readonly title = document.createElement('div');
+  private readonly artist = document.createElement('div');
+  private readonly progress = this.slider('Seek', 'change', (val) => Spicetify.Player.seek(Math.round(val * Spicetify.Player.getDuration())));
+  private readonly elapsed = document.createElement('span');
+  private readonly remaining = document.createElement('span');
+  private readonly shuffle = this.button('Shuffle', () => Spicetify.Player.toggleShuffle());
+  private readonly play = this.button('Play or pause', () => Spicetify.Player.togglePlay());
+  private readonly repeat = this.button('Repeat', () => Spicetify.Player.toggleRepeat());
+  private readonly volume = this.slider('Volume', 'input', (val) => Spicetify.Player.setVolume(val));
+  /** Click the native buttons, which open Spotify's own side panels next to the lyrics. */
+  private readonly panelButtons = NATIVE_BUTTONS.map(({ key, icon: name }) => {
+    const button = this.button(getLabel(key), () => getNativeButton(key)?.click());
+    button.innerHTML = icon(name);
+    return { key, button };
+  });
+  private dragging: HTMLInputElement | null = null;
+
+  public constructor() {
+    this.element.className = 'romajin-player';
+    this.cover.alt = '';
+    this.element.append(this.cover);
+
+    this.title.className = 'romajin-player-title';
+    this.artist.className = 'romajin-player-artist';
+    const text = document.createElement('div');
+    text.append(this.title, this.artist);
+    this.add('div', 'romajin-player-track').append(text, ...this.panelButtons.map(({ button }) => button));
+
+    this.element.append(this.progress);
+
+    this.add('div', 'romajin-player-times').append(this.elapsed, this.remaining);
+
+    const previous = this.button('Previous', () => Spicetify.Player.back());
+    previous.innerHTML = icon('skip-back');
+    const next = this.button('Next', () => Spicetify.Player.next());
+    next.innerHTML = icon('skip-forward');
+    this.shuffle.innerHTML = icon('shuffle');
+    this.add('div', 'romajin-player-controls').append(this.shuffle, previous, this.play, next, this.repeat);
+
+    const volumeRow = this.add('div', 'romajin-player-volume');
+    volumeRow.innerHTML = icon('volume');
+    volumeRow.append(this.volume);
+
+    setInterval(() => { if (this.element.isConnected) this.refresh() }, REFRESH_MS);
+  }
+
+  public setCover(url: string) {
+    this.cover.hidden = !url;
+    if (url) this.cover.src = url;
+  }
+
+  public refresh() {
+    const { Player } = Spicetify;
+    const track = Player.data?.item as Track | undefined;
+    if (!track) return;
+
+    setText(this.title, track.name ?? track.metadata?.title ?? '');
+    setText(this.artist, [
+      track.artists?.map(({ name }) => name).join(', ') || track.metadata?.artist_name,
+      track.metadata?.album_title
+    ].filter(Boolean).join(' — '));
+
+    const duration = Player.getDuration() || 1;
+    const position = this.dragging === this.progress
+      ? this.progress.valueAsNumber * duration
+      : Math.min(Player.getProgress(), duration);
+    setText(this.elapsed, Player.formatTime(position));
+    setText(this.remaining, `-${Player.formatTime(duration - position)}`);
+    this.setSlider(this.progress, position / duration);
+    this.setSlider(this.volume, Player.getVolume());
+
+    this.setIcon(this.play, Player.isPlaying() ? 'pause' : 'play');
+    const repeat = Player.getRepeat();
+    this.setIcon(this.repeat, repeat === 2 ? 'repeat-once' : 'repeat');
+    this.repeat.setAttribute('aria-pressed', String(repeat > 0));
+    this.shuffle.setAttribute('aria-pressed', String(Boolean(Player.getShuffle())));
+
+    this.panelButtons.forEach(({ key, button }) => {
+      const native = getNativeButton(key);
+      button.setAttribute('aria-label', getLabel(key));
+      button.disabled = !native || native.disabled;
+      button.setAttribute('aria-pressed', String(native?.dataset.active === 'true'));
+    });
+  }
+
+  private setIcon(button: HTMLButtonElement, name: Spicetify.Icon) {
+    if (button.dataset.icon === name) return;
+    button.dataset.icon = name;
+    button.innerHTML = icon(name);
+  }
+
+  private setSlider(slider: HTMLInputElement, value: number) {
+    if (this.dragging !== slider) slider.value = String(value);
+    slider.style.setProperty('--value', `${slider.valueAsNumber * 100}%`);
+  }
+
+  private add(tag: string, className: string) {
+    const el = document.createElement(tag);
+    el.className = className;
+    this.element.append(el);
+    return el;
+  }
+
+  private button(label: string, onClick: () => void) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.setAttribute('aria-label', label);
+    button.addEventListener('click', () => {
+      onClick();
+      this.refresh();
+    });
+    return button;
+  }
+
+  /** @param event 'change' to commit on release, 'input' to commit while dragging. */
+  private slider(label: string, event: 'change' | 'input', onCommit: (value: number) => void) {
+    const slider = document.createElement('input');
+    Object.assign(slider, { type: 'range', min: '0', max: '1', step: '0.001' });
+    slider.setAttribute('aria-label', label);
+    slider.addEventListener('input', () => {
+      this.dragging = slider;
+      this.refresh();
+    });
+    slider.addEventListener(event, () => onCommit(slider.valueAsNumber));
+    // 'change' doesn't fire when the thumb is released where it started.
+    ['change', 'pointerup', 'pointercancel'].forEach((type) => slider.addEventListener(type, () => { this.dragging = null }));
+    return slider;
+  }
+}

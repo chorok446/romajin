@@ -18,22 +18,47 @@ div:has(+ .romajin-furigana) {
   user-select: none;
 }
 
-/* Apple Music look. Only the full lyrics page starts with an empty background div, the panel doesn't. */
-[style*="--lyrics-color-active"]:has(> div:first-child:empty) {
+/* Apple's own fonts. The CJK ones are listed so that kanji don't depend on the interface language. */
+:root {
+  --romajin-font: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Apple SD Gothic Neo", "PingFang SC", var(--encore-title-font-stack), sans-serif;
+}
+
+[style*="--lyrics-color-active"] div[dir="auto"] {
+  font-family: var(--romajin-font);
+  font-weight: 700;
+  letter-spacing: normal;
+}
+
+/* The panel has its own controls. Spotify offsets the fullscreen view by the bar's height. */
+[data-romajin-player] {
+  .Root__now-playing-bar {
+    display: none;
+  }
+
+  .Root__top-container.Root__top-container {
+    --now-playing-bar-height: 0px;
+  }
+}
+
+/* Apple Music look. */
+[data-romajin-page] {
   --lyrics-color-active: #fff !important;
   --lyrics-color-inactive: #fff !important;
   --lyrics-color-passed: #fff !important;
+  container: romajin / inline-size;
 
   > div:first-child {
+    display: grid;
+    align-items: start;
     overflow: clip;
     isolation: isolate;
 
     &::before {
       content: "";
-      display: block;
+      grid-area: 1 / 1;
       position: sticky;
       top: 0;
-      height: 100vh;
+      height: var(--romajin-viewport, 100vh);
       background: var(--romajin-cover, none) center / cover;
       filter: blur(60px) saturate(1.6) brightness(0.5);
       transform: scale(1.5);
@@ -42,10 +67,7 @@ div:has(+ .romajin-furigana) {
   }
 
   div[dir="auto"] {
-    font-family: -apple-system, BlinkMacSystemFont, var(--encore-title-font-stack);
-    font-size: clamp(28px, 4.5cqi, 48px);
-    font-weight: 800;
-    letter-spacing: -0.02em;
+    font-size: clamp(28px, 4.5cqi, 56px);
     line-height: 1.2;
     padding-block: 0.15em;
   }
@@ -56,9 +78,209 @@ div:has(+ .romajin-furigana) {
   }
 }
 
+.romajin-player {
+  display: none;
+  grid-area: 1 / 1;
+  position: sticky;
+  top: 0;
+  box-sizing: border-box;
+  width: 45cqi;
+  height: var(--romajin-viewport, 100vh);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-family: var(--romajin-font);
+
+  > * {
+    box-sizing: border-box;
+    width: min(32cqi, var(--romajin-viewport, 100vh) * 0.55);
+  }
+
+  img {
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 10px;
+    box-shadow: 0 12px 48px rgba(0, 0, 0, 0.4);
+    margin-bottom: 20px;
+  }
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  button {
+    width: 32px;
+    height: 32px;
+    padding: 4px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    transition: transform 0.15s ease, opacity 0.15s ease;
+
+    &:hover { transform: scale(1.08); }
+    &:active { transform: scale(0.94); }
+    &:focus-visible { outline: 2px solid #fff; }
+
+    &[aria-label="Play or pause"] {
+      width: 48px;
+      height: 48px;
+    }
+
+    &[aria-pressed] {
+      padding: 7px;
+      opacity: 0.55;
+    }
+
+    &[aria-pressed="true"] {
+      opacity: 1;
+      background: rgba(255, 255, 255, 0.18);
+    }
+  }
+
+  input[type="range"] {
+    appearance: none;
+    width: 100%;
+    height: 16px;
+    margin: 0;
+    background: linear-gradient(to right, #fff var(--value, 0%), rgba(255, 255, 255, 0.3) var(--value, 0%)) center / 100% 4px no-repeat;
+    cursor: pointer;
+
+    &::-webkit-slider-thumb {
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #fff;
+    }
+
+    &:focus-visible { outline: 2px solid #fff; }
+  }
+
+  > input[type="range"] {
+    width: min(32cqi, var(--romajin-viewport, 100vh) * 0.55);
+    margin-top: 12px;
+  }
+}
+
+.romajin-player-track {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  > div {
+    flex: 1;
+    min-width: 0;
+  }
+
+  button {
+    flex: none;
+
+    &:disabled {
+      opacity: 0.25;
+      pointer-events: none;
+    }
+  }
+}
+
+.romajin-player-title,
+.romajin-player-artist {
+  overflow: hidden;
+  font-size: 18px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.romajin-player-title {
+  font-weight: 700;
+}
+
+.romajin-player-artist {
+  font-weight: 500;
+  opacity: 0.65;
+}
+
+.romajin-player-times {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.65;
+}
+
+.romajin-player-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  margin-block: 12px;
+}
+
+.romajin-player-volume {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  svg {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    opacity: 0.65;
+  }
+}
+
+/* Covers the fullscreen view, but stays below its header. */
+.romajin-empty {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  overflow: hidden;
+  background: #121212;
+
+  > div {
+    grid-area: 1 / 1;
+  }
+
+  /* Doubled to win over the two column layout: the player is centered at any width. */
+  .romajin-player.romajin-player {
+    display: flex;
+    width: 100cqi;
+
+    > *,
+    > input[type="range"] {
+      width: min(70cqi, var(--romajin-viewport, 100vh) * 0.55);
+    }
+  }
+}
+
+/* Two columns; narrower pages keep the lyrics only. */
+@container romajin (min-width: 900px) {
+  .romajin-player {
+    display: flex;
+  }
+
+  [data-romajin-page] > div:nth-child(2) {
+    width: 55%;
+    margin-inline-start: 45%;
+  }
+
+  [data-romajin-page] div[dir="auto"][data-romajin-state="future"]:not(:hover) {
+    opacity: calc(0.5 - var(--romajin-distance) * 0.08);
+  }
+
+  /* Sung lines disappear, scrolling brings them back. */
+  :root:not([data-romajin-scrolling]) [data-romajin-page] div[dir="auto"][data-romajin-state="past"]:not(:hover) {
+    opacity: 0;
+  }
+}
+
 [style*="--lyrics-color-active"] div[dir="auto"][data-romajin-state] {
   color: var(--lyrics-color-active);
-  font-weight: 800;
   transform-origin: left center;
   transition: opacity 0.5s ease, filter 0.5s ease, transform 0.5s ease;
 
@@ -102,7 +324,7 @@ div:has(+ .romajin-furigana) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [style*="--lyrics-color-active"] > div:first-child:empty::before,
+  [data-romajin-page] > div:first-child::before,
   [style*="--lyrics-color-active"] div[dir="auto"][data-romajin-state] {
     animation: none;
     transition: none;

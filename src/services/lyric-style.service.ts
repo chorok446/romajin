@@ -1,12 +1,25 @@
+import { PlayerPanel, getNativeButton } from '@/components/PlayerPanel';
+
 const WRAPPER_SELECTOR = '[style*="--lyrics-color-active"]';
 const SCROLL_IDLE_MS = 2500;
 
 /** Exposes playback state to romajin.extension.scss, which does the Apple Music look. */
 export class LyricStyleService {
   private cover = '';
+  private panel!: PlayerPanel;
+  /** Stands in for the lyrics page when a track has no lyrics. */
+  private readonly emptyPage = document.createElement('div');
+  private readonly viewport = new ResizeObserver(([{ target }]) => {
+    document.documentElement.style.setProperty('--romajin-viewport', `${target.clientHeight}px`);
+  });
 
   public init() {
     const root = document.documentElement;
+    this.panel = new PlayerPanel();
+    // The size is 0 when the panel is unmounted or the page is too narrow for it.
+    new ResizeObserver(([{ contentRect }]) => {
+      root.toggleAttribute('data-romajin-player', contentRect.width > 0);
+    }).observe(this.panel.element);
 
     // Unblur everything while the user is browsing the lyrics.
     let timer: ReturnType<typeof setTimeout>;
@@ -16,9 +29,9 @@ export class LyricStyleService {
       timer = setTimeout(() => root.removeAttribute('data-romajin-scrolling'), SCROLL_IDLE_MS);
     }, { passive: true });
 
-    const update = () => { this.updateCover(); this.markLines() };
+    const update = () => { this.updateCover(); this.mountPanel(); this.updateEmptyPage(); this.markLines() };
     Spicetify.Player.addEventListener('songchange', update);
-    new MutationObserver(update).observe(document.body, { childList: true, subtree: true });
+    new MutationObserver(update).observe(document.body, { childList: true, subtree: true, attributeFilter: ['data-active'] });
     update();
   }
 
@@ -34,9 +47,56 @@ export class LyricStyleService {
     if (url === this.cover) return;
 
     this.cover = url;
+    this.panel.setCover(url);
     const { style } = document.documentElement;
     if (url) style.setProperty('--romajin-cover', `url(${JSON.stringify(url)})`);
     else style.removeProperty('--romajin-cover');
+  }
+
+  /**
+    * Puts the player into the full lyrics page. Only that page starts with an empty background
+    * div, the now playing panel doesn't. React never adds children to it, so it's safe to use.
+    */
+  private mountPanel() {
+    const pages = [...document.querySelectorAll<HTMLElement>(WRAPPER_SELECTOR)].filter(({ firstElementChild: first }) =>
+      first?.tagName === 'DIV' && (!first.hasChildNodes() || first === this.panel.element.parentElement));
+    pages.forEach((page) => { page.dataset.romajinPage = '' });
+
+    // Always the same page if there are several, so that they don't take the panel from each other.
+    const page = pages[pages.length - 1];
+    if (!page || page.contains(this.panel.element)) return;
+    page.firstElementChild!.append(this.panel.element);
+    this.panel.refresh();
+
+    // The page is as tall as its lyrics, so the visible height has to come from the scroller.
+    let scroller = page.parentElement;
+    while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
+    this.viewport.disconnect();
+    this.viewport.observe(scroller ?? document.documentElement);
+  }
+
+  /**
+    * Without lyrics, Spotify's fullscreen view falls back to the plain cover. Its lyrics button
+    * stays active then, unlike when the user picked the cover or a video or ad is playing.
+    */
+  private updateEmptyPage() {
+    const cinema = document.querySelector('.over-cinema-scroll')?.parentElement;
+    const isLyricsMode = getNativeButton('web-player.lyrics.title')?.dataset.active === 'true';
+    if (!cinema || !isLyricsMode || document.querySelector(`${WRAPPER_SELECTOR}[data-romajin-page]`)) {
+      this.emptyPage.remove();
+      return;
+    }
+    if (this.emptyPage.parentElement === cinema) return;
+
+    const background = document.createElement('div');
+    background.append(this.panel.element);
+    this.emptyPage.className = 'romajin-empty';
+    this.emptyPage.dataset.romajinPage = '';
+    this.emptyPage.replaceChildren(background);
+    cinema.append(this.emptyPage);
+    this.panel.refresh();
+    this.viewport.disconnect();
+    this.viewport.observe(this.emptyPage);
   }
 
   /**
