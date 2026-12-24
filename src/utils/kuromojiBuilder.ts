@@ -1,14 +1,18 @@
 const kuroshiroPath =
   'https://cdn.jsdelivr.net/npm/kuroshiro@1.2.0/dist/kuroshiro.min.js';
+const kuroshiroIntegrity =
+  'sha384-i0fCgQX2L7yc7QngiOa1uCpsr11LT0znqyCpGi9XWIr9w+M5RQ8Re6hZomt4U4DN';
 const kuromojiPath =
   'https://cdn.jsdelivr.net/npm/kuroshiro-analyzer-kuromoji@1.1.0/dist/kuroshiro-analyzer-kuromoji.min.js';
+const kuromojiIntegrity =
+  'sha384-NOit6gdHi5KYKpNeXLjskpn7d2o9z+7yU2g2Ea5KBWsU9gb7CVKF4C5C7llA9X9m';
 
 const dictPath = 'https:/cdn.jsdelivr.net/npm/kuromoji@0.1.2/dict';
 
 export class KuroshiroBuilder {
   constructor() {
-    this.addScript(kuroshiroPath);
-    this.addScript(kuromojiPath);
+    this.addScript(kuroshiroPath, kuroshiroIntegrity);
+    this.addScript(kuromojiPath, kuromojiIntegrity);
   }
 
   public async createKuroshiro(): Promise<Kuroshiro> {
@@ -53,7 +57,8 @@ export class KuroshiroBuilder {
     return () => { prototype.open = realOpen; };
   }
 
-  private addScript(url: string): void {
+  /** @param integrity Keeps a changed file from running. Update it along with the version. */
+  private addScript(url: string, integrity: string): void {
     if (document.body.querySelector(`script[src='${url}']`) !== null) {
       // script already added by another extension
       return;
@@ -61,6 +66,8 @@ export class KuroshiroBuilder {
 
     const script = document.createElement('script');
     script.setAttribute('type', 'text/javascript');
+    script.setAttribute('integrity', integrity);
+    script.setAttribute('crossorigin', 'anonymous');
     script.setAttribute('src', url);
 
     document.body.prepend(script);
