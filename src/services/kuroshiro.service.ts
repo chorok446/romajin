@@ -24,9 +24,13 @@ export class KuroshiroService {
     }
 
     const { to, mode } = settingService.getKuroshiroSetting();
-    // Furigana output is rendered as HTML and kuroshiro doesn't escape its input.
-    const input = mode === 'furigana' ? value.replace(/&/g, '＆').replace(/</g, '＜').replace(/>/g, '＞') : value;
-    return await this.kuroshiro.convert(input, { to, mode });
+    if (mode !== 'furigana') return await this.kuroshiro.convert(value, { to, mode });
+
+    // Furigana output is rendered as HTML and kuroshiro doesn't escape its input. Entities would be
+    // split up as words, so pass private use characters through and escape them afterwards.
+    const input = value.replace(/[&<>]/g, (char) => String.fromCharCode(0xE000 + '&<>'.indexOf(char)));
+    const html = await this.kuroshiro.convert(input, { to, mode });
+    return html.replace(/[\uE000-\uE002]/g, (char) => ['&amp;', '&lt;', '&gt;'][char.charCodeAt(0) - 0xE000]);
   }
 }
 

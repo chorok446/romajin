@@ -11,6 +11,8 @@ import React from "react";
 // and the `dir="auto"` that only lyric lines have on a div.
 const LINE_SELECTOR = '[style*="--lyrics-color-active"] div[dir="auto"]';
 const SUB_CLASS = 'romajin-sub';
+/** Shown in place of the original line, which the stylesheet hides. */
+const FURIGANA_CLASS = 'romajin-furigana';
 
 type Conversion = { romaji?: string, translation?: string, failed?: boolean }
 
@@ -72,14 +74,15 @@ export class RomajinService {
       current?.remove();
       return;
     }
-    if (current?.dataset.value === value) return;
+    const isFurigana = position === 'afterend' && settingService.getKuroshiroSetting().mode === 'furigana';
+    if (current?.dataset.value === value && current.classList.contains(FURIGANA_CLASS) === isFurigana) return;
 
     const sub = current ?? document.createElement('div');
-    sub.className = SUB_CLASS;
+    sub.className = isFurigana ? `${SUB_CLASS} ${FURIGANA_CLASS}` : SUB_CLASS;
     sub.dataset.position = position;
     sub.dataset.value = value;
     // Only furigana is HTML (<ruby>); kuroshiroService escapes its input in that mode.
-    if (position === 'afterend' && settingService.getKuroshiroSetting().mode === 'furigana') sub.innerHTML = value;
+    if (isFurigana) sub.innerHTML = value;
     else sub.textContent = value;
     if (!current) original.insertAdjacentElement(position, sub);
   }

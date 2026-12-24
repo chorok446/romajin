@@ -1,8 +1,21 @@
-.romajin-sub {
+.romajin-sub:not(.romajin-furigana) {
   font-size: 0.55em;
   font-weight: 600;
   line-height: 1.35;
   opacity: 0.7;
+}
+
+/* The furigana line repeats the original, so it takes its place. */
+div:has(+ .romajin-furigana) {
+  display: none;
+}
+
+.romajin-furigana rt {
+  font-size: 0.4em;
+  font-weight: 600;
+  letter-spacing: 0;
+  opacity: 0.8;
+  user-select: none;
 }
 
 /* Apple Music look. Only the full lyrics page starts with an empty background div, the panel doesn't. */
