@@ -46,7 +46,7 @@ iwr -useb https://raw.githubusercontent.com/chorok446/romajin/master/install.ps1
 
 ### Manual
 
-1. Copy [romajin.js](./romajin.js) into the `Extensions` folder of your Spicetify directory. `spicetify config-dir` opens that directory.
+1. Copy [romajin.js](https://github.com/chorok446/romajin/releases/latest/download/romajin.js) into the `Extensions` folder of your Spicetify directory. `spicetify config-dir` opens that directory.
 2. Enable it:
 
 ```sh
@@ -80,6 +80,8 @@ npm install
 npm run build        # builds romajin.js
 npm run build-local  # builds into the Spicetify Extensions folder
 ```
+
+Commit `romajin.js` along with the sources. CI checks that it is up to date and tests the installer on Windows. Every push to `master` that passes is released.
 
 ## Credits
 

@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Check that the committed romajin.js is up to date
+        run: git diff --exit-code --stat romajin.js
+
+  # Runs the installer against a real Spotify, in the PowerShell that comes with Windows.
+  install-windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Spotify
+        run: |
+          $ProgressPreference = 'SilentlyContinue'
+          iwr -useb https://download.scdn.co/SpotifyFullSetupX64.exe -OutFile "$env:RUNNER_TEMP\setup.exe"
+          # The installer refuses to run as administrator, extracting works.
+          Start-Process -Wait "$env:RUNNER_TEMP\setup.exe" "/extract `"$env:APPDATA\Spotify`""
+          $version = (Get-Item "$env:APPDATA\Spotify\Spotify.exe").VersionInfo.ProductVersion
+          "app.last-launched-version=`"$version`"" | Set-Content -Encoding Ascii "$env:APPDATA\Spotify\prefs"
+          Write-Host "Spotify $version"
+
+      # Its own installer asks questions, which nobody can answer here.
+      - name: Install Spicetify
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo spicetify/cli --pattern '*windows-x64.zip' --output "$env:RUNNER_TEMP\spicetify.zip"
+          Expand-Archive "$env:RUNNER_TEMP\spicetify.zip" "$env:LOCALAPPDATA\spicetify"
+
+      - name: Run install.ps1 twice
+        run: |
+          $server = Start-Process -PassThru python '-m http.server 8000 --bind 127.0.0.1'
+          Start-Sleep 3
+          $url = 'https://github.com/chorok446/romajin/releases/latest/download/romajin.js'
+          $script = Get-Content -Raw -Encoding UTF8 install.ps1
+          if (-not $script.Contains($url)) { throw 'The download URL in install.ps1 has changed' }
+          # Test the romajin.js of this commit. The runner is an administrator, which Spicetify refuses.
+          $script = $script.Replace($url, 'http://127.0.0.1:8000/romajin.js').Replace('& $spicetify ', '& $spicetify --bypass-admin ')
+
+          $xpui = "$env:APPDATA\Spotify\Apps\xpui"
+          foreach ($run in 1, 2) {
+            Write-Host "--- Run $run"
+            Remove-Item -Force -ErrorAction SilentlyContinue "$xpui\extensions\romajin.js"
+            Invoke-Expression $script
+            if ($LASTEXITCODE -ne 0) { throw "install.ps1 failed with exit code $LASTEXITCODE" }
+            if ((Get-FileHash "$xpui\extensions\romajin.js").Hash -ne (Get-FileHash romajin.js).Hash) { throw 'romajin.js was not installed' }
+            if (-not (Select-String -Quiet -SimpleMatch 'extensions/romajin.js' "$xpui\index.html")) { throw 'Spotify does not load romajin.js' }
+          }
+          Stop-Process $server.Id
+          exit 0
+
+  # install.ps1 downloads the latest release.
+  release:
+    needs: [build, install-windows]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - run: gh release create "build-${{ github.run_number }}" romajin.js --target "$GITHUB_SHA" --generate-notes --latest
+        env:
+          GH_TOKEN: ${{ github.token }}

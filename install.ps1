@@ -18,7 +18,7 @@
 
   $extensions = "$env:APPDATA\spicetify\Extensions"
   New-Item -ItemType Directory -Force $extensions | Out-Null
-  iwr -useb https://raw.githubusercontent.com/chorok446/romajin/master/romajin.js -OutFile "$extensions\romajin.js"
+  iwr -useb https://github.com/chorok446/romajin/releases/latest/download/romajin.js -OutFile "$extensions\romajin.js"
 
   & $spicetify config extensions romajin.js
   & $spicetify backup apply
