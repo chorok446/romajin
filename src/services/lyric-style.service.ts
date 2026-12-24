@@ -1,4 +1,4 @@
-import { PlayerPanel, getNativeButton } from '@/components/PlayerPanel';
+import { NATIVE_BUTTONS, PlayerPanel, getNativeButton } from '@/components/PlayerPanel';
 
 const WRAPPER_SELECTOR = '[style*="--lyrics-color-active"]';
 const SCROLL_IDLE_MS = 2500;
@@ -7,8 +7,8 @@ const SCROLL_IDLE_MS = 2500;
 export class LyricStyleService {
   private cover = '';
   private panel!: PlayerPanel;
-  /** Stands in for the lyrics page when a track has no lyrics. */
-  private readonly emptyPage = document.createElement('div');
+  /** Laid over the cover and artist photo modes of Spotify's fullscreen view. */
+  private readonly cinemaPage = document.createElement('div');
   private readonly viewport = new ResizeObserver(([{ target }]) => {
     document.documentElement.style.setProperty('--romajin-viewport', `${target.clientHeight}px`);
   });
@@ -29,9 +29,23 @@ export class LyricStyleService {
       timer = setTimeout(() => root.removeAttribute('data-romajin-scrolling'), SCROLL_IDLE_MS);
     }, { passive: true });
 
-    const update = () => { this.updateCover(); this.mountPanel(); this.updateEmptyPage(); this.markLines() };
+    // Below the fold are Spotify's info cards. Scroll the page away like the view it covers.
+    document.addEventListener('scroll', ({ target }) => {
+      if (target instanceof HTMLElement && target.scrollHeight > target.clientHeight && this.cinemaPage.parentElement?.contains(target)) {
+        this.cinemaPage.style.transform = `translateY(${-target.scrollTop}px)`;
+      }
+    }, { capture: true, passive: true });
+
+    const update = () => {
+      this.updateCover();
+      // Not both: while Spotify animates between modes, they would keep taking the panel from each other.
+      if (!this.updateCinemaPage()) this.mountPanel();
+      this.markLines();
+      // The queue and device panels. The sidebar has others, which keep Spotify's look.
+      root.toggleAttribute('data-romajin-sidebar', NATIVE_BUTTONS.some(({ key }) => getNativeButton(key)?.dataset.active === 'true'));
+    };
     Spicetify.Player.addEventListener('songchange', update);
-    new MutationObserver(update).observe(document.body, { childList: true, subtree: true, attributeFilter: ['data-active'] });
+    new MutationObserver(update).observe(document.body, { childList: true, subtree: true, attributeFilter: ['aria-checked', 'data-active'] });
     update();
   }
 
@@ -76,27 +90,33 @@ export class LyricStyleService {
   }
 
   /**
-    * Without lyrics, Spotify's fullscreen view falls back to the plain cover. Its lyrics button
-    * stays active then, unlike when the user picked the cover or a video or ad is playing.
+    * Spotify also shows the cover mode for tracks without lyrics. There are no mode buttons
+    * during ads and podcasts, so those keep Spotify's own look.
+    * @returns Whether the page is shown.
     */
-  private updateEmptyPage() {
+  private updateCinemaPage(): boolean {
     const cinema = document.querySelector('.over-cinema-scroll')?.parentElement;
-    const isLyricsMode = getNativeButton('web-player.lyrics.title')?.dataset.active === 'true';
-    if (!cinema || !isLyricsMode || document.querySelector(`${WRAPPER_SELECTOR}[data-romajin-page]`)) {
-      this.emptyPage.remove();
-      return;
+    const mode = cinema?.querySelector<HTMLButtonElement>('button[role="radio"][aria-checked="true"]')?.value;
+    if (!cinema || (mode !== 'artwork' && mode !== 'hero')) {
+      this.cinemaPage.remove();
+      document.documentElement.removeAttribute('data-romajin-artist');
+      return false;
     }
-    if (this.emptyPage.parentElement === cinema) return;
+
+    document.documentElement.toggleAttribute('data-romajin-artist', mode === 'hero');
+    this.cinemaPage.className = `romajin-cinema romajin-${mode}`;
+    if (this.cinemaPage.parentElement === cinema && this.cinemaPage.contains(this.panel.element)) return true;
 
     const background = document.createElement('div');
     background.append(this.panel.element);
-    this.emptyPage.className = 'romajin-empty';
-    this.emptyPage.dataset.romajinPage = '';
-    this.emptyPage.replaceChildren(background);
-    cinema.append(this.emptyPage);
+    this.cinemaPage.dataset.romajinPage = '';
+    this.cinemaPage.style.transform = '';
+    this.cinemaPage.replaceChildren(background);
+    cinema.append(this.cinemaPage);
     this.panel.refresh();
     this.viewport.disconnect();
-    this.viewport.observe(this.emptyPage);
+    this.viewport.observe(this.cinemaPage);
+    return true;
   }
 
   /**

@@ -1,0 +1,182 @@
+/* Apple Music look for the whole app: colors, fonts, corners and motion. Layout stays Spotify's. */
+
+/* `html:root` wins over Spicetify's own color file, which is loaded later. */
+html:root {
+  --romajin-accent: #fa2d48;
+  --romajin-ease: cubic-bezier(0.32, 0.72, 0, 1);
+
+  --spice-main: #1c1c1e;
+  --spice-main-elevated: #2c2c2e;
+  --spice-highlight: #2c2c2e;
+  --spice-highlight-elevated: #3a3a3c;
+  --spice-card: #2c2c2e;
+  --spice-player: #161618;
+  --spice-sidebar: #0e0e10;
+  --spice-tab-active: #3a3a3c;
+  --spice-subtext: #a1a1a6;
+  --spice-button: var(--romajin-accent);
+  --spice-button-active: var(--romajin-accent);
+
+  --spice-rgb-main: 28, 28, 30;
+  --spice-rgb-main-elevated: 44, 44, 46;
+  --spice-rgb-highlight: 44, 44, 46;
+  --spice-rgb-highlight-elevated: 58, 58, 60;
+  --spice-rgb-card: 44, 44, 46;
+  --spice-rgb-player: 22, 22, 24;
+  --spice-rgb-sidebar: 14, 14, 16;
+  --spice-rgb-tab-active: 58, 58, 60;
+  --spice-rgb-subtext: 161, 161, 166;
+  --spice-rgb-button: 250, 45, 72;
+  --spice-rgb-button-active: 250, 45, 72;
+}
+
+html,
+html .encore-dark-theme {
+  --encore-body-font-stack: var(--romajin-font);
+  --encore-title-font-stack: var(--romajin-font);
+  --encore-variable-font-stack: var(--romajin-font);
+}
+
+/* Accent buttons: Spotify hardcodes green hover shades and dark labels. */
+html .encore-bright-accent-set.encore-bright-accent-set {
+  --background-highlight: #ff4a62;
+  --background-press: #d3243b;
+  --background-elevated-base: var(--romajin-accent);
+  --background-elevated-highlight: #ff4a62;
+  --background-elevated-press: #d3243b;
+  --text-base: #fff;
+  --text-subdued: #fff;
+  --essential-base: #fff;
+  --essential-subdued: #fff;
+}
+
+/* Not the header of a page: round artist pictures can't be told apart there. */
+.main-cardImage-image:not(.main-cardImage-circular, .main-cardImage-circular *),
+.main-cardImage-imageWrapper:not(.main-cardImage-circular, .main-cardImage-circular *, :has(.main-cardImage-circular)),
+.view-homeShortcutsGrid-shortcut {
+  border-radius: 10px;
+}
+
+/* Albums and playlists only: other headers can have round pictures. */
+.main-entityHeader-imageContainer:is(button, :has([data-testid="playlist-image"])) {
+  border-radius: 12px;
+
+  .profile-editImage-imageContainer,
+  .main-entityHeader-image {
+    border-radius: 12px;
+  }
+}
+
+.main-entityHeader-image {
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
+}
+
+.main-entityHeader-title h1 {
+  letter-spacing: -0.03em;
+}
+
+/* The gradient below the header starts at 70% of the header's color, so end there as well.
+   On artist pages the first child is the text, hence :empty. */
+.main-entityHeader-container > div:first-child:empty {
+  mask-image: linear-gradient(#000, rgba(0, 0, 0, 0.7));
+}
+
+.Root__nav-bar,
+.Root__nav-bar > *,
+.Root__nav-bar nav,
+.Root__main-view,
+.main-view-container,
+.Root__right-sidebar > *,
+.Root__right-sidebar aside {
+  border-radius: 14px;
+}
+
+.main-trackList-trackListRow {
+  border-radius: 10px;
+  box-shadow: 0 0.5px 0 rgba(255, 255, 255, 0.08);
+}
+
+.main-trackList-rowImage {
+  border-radius: 6px;
+}
+
+.main-nowPlayingBar-nowPlayingBar {
+  border-radius: 18px;
+  background: rgba(58, 58, 60, 0.55);
+  box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.12), 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.main-nowPlayingWidget-nowPlaying img {
+  border-radius: 10px;
+}
+
+[data-encore-id="verifiedBadge"] {
+  fill: var(--romajin-accent);
+}
+
+/* The check of saved tracks is a hole in the icon. */
+button[aria-checked="true"]:not([role]) svg {
+  background: radial-gradient(circle, #fff 45%, transparent 46%);
+}
+
+/* Submenus sit in a popover of their own, which gets the look instead. */
+[data-tippy-root] [role="menu"]:not([data-encore-id="popover"] *),
+[data-tippy-root] [data-encore-id="popover"] {
+  border-radius: 12px;
+  background: rgba(44, 44, 46, 0.82);
+  backdrop-filter: blur(30px) saturate(1.8);
+  box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 12px 40px rgba(0, 0, 0, 0.5);
+}
+
+/* `scale` is separate from `transform`, which Spotify uses for positioning. */
+@media (prefers-reduced-motion: no-preference) {
+  .main-card-card {
+    transition: scale 0.35s var(--romajin-ease), background-color 0.35s var(--romajin-ease);
+
+    &:active {
+      scale: 0.97;
+    }
+  }
+
+  .main-card-imageContainer {
+    transition: scale 0.45s var(--romajin-ease);
+  }
+
+  .main-card-card:hover .main-card-imageContainer {
+    scale: 1.025;
+  }
+
+  [data-encore-id^="button"] {
+    transition: scale 0.25s var(--romajin-ease), background-color 0.25s ease, color 0.25s ease, opacity 0.25s ease;
+
+    &:active {
+      scale: 0.94;
+    }
+  }
+
+  .main-trackList-trackListRow {
+    transition: background-color 0.2s ease;
+  }
+
+  [data-tippy-root] [role="menu"]:not([data-encore-id="popover"] *),
+  [data-tippy-root] [data-encore-id="popover"] {
+    animation: romajin-pop 0.25s var(--romajin-ease);
+  }
+
+  /* Only opacity, because lists measure their position while a page appears. */
+  .main-view-container__scroll-node-child main > * {
+    animation: romajin-page 0.4s var(--romajin-ease);
+  }
+
+  .romajin-cinema {
+    animation: romajin-page 0.5s var(--romajin-ease);
+  }
+}
+
+@keyframes romajin-pop {
+  from { opacity: 0; scale: 0.95; }
+}
+
+@keyframes romajin-page {
+  from { opacity: 0; }
+}

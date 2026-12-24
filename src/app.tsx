@@ -1,4 +1,5 @@
 import React from 'react';
+import './assets/styles/app.scss';
 import './assets/styles/romajin.extension.scss';
 import SettingsModal from '@/components/SettingsModal';
 import { TRANSLATE_ICON } from '@/constants/TRANSLATE_ICON';

@@ -20,7 +20,7 @@ div:has(+ .romajin-furigana) {
 
 /* Apple's own fonts. The CJK ones are listed so that kanji don't depend on the interface language. */
 :root {
-  --romajin-font: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Apple SD Gothic Neo", "PingFang SC", var(--encore-title-font-stack), sans-serif;
+  --romajin-font: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Apple SD Gothic Neo", "PingFang SC", sans-serif;
 }
 
 [style*="--lyrics-color-active"] div[dir="auto"] {
@@ -60,7 +60,7 @@ div:has(+ .romajin-furigana) {
       top: 0;
       height: var(--romajin-viewport, 100vh);
       background: var(--romajin-cover, none) center / cover;
-      filter: blur(60px) saturate(1.6) brightness(0.5);
+      filter: blur(60px) saturate(1.6) brightness(0.42);
       transform: scale(1.5);
       animation: romajin-drift 40s ease-in-out infinite alternate;
     }
@@ -102,6 +102,8 @@ div:has(+ .romajin-furigana) {
   align-items: center;
   justify-content: center;
   color: #fff;
+  /* Everything inside is in em, so the player grows with the page. */
+  font-size: clamp(16px, min(1.05cqi, var(--romajin-viewport, 100vh) * 0.019), 28px);
   font-family: var(--romajin-font);
 
   > * {
@@ -112,9 +114,9 @@ div:has(+ .romajin-furigana) {
   img {
     aspect-ratio: 1;
     object-fit: cover;
-    border-radius: 10px;
-    box-shadow: 0 12px 48px rgba(0, 0, 0, 0.4);
-    margin-bottom: 20px;
+    border-radius: 0.625em;
+    box-shadow: 0 0.75em 3em rgba(0, 0, 0, 0.4);
+    margin-bottom: 1.25em;
   }
 
   svg {
@@ -123,12 +125,17 @@ div:has(+ .romajin-furigana) {
     height: 100%;
   }
 
+  button,
+  input {
+    font-size: inherit;
+  }
+
   button {
-    width: 32px;
-    height: 32px;
-    padding: 4px;
+    width: 2em;
+    height: 2em;
+    padding: 0.25em;
     border: 0;
-    border-radius: 8px;
+    border-radius: 0.5em;
     background: none;
     color: inherit;
     cursor: pointer;
@@ -139,12 +146,12 @@ div:has(+ .romajin-furigana) {
     &:focus-visible { outline: 2px solid #fff; }
 
     &[aria-label="Play or pause"] {
-      width: 48px;
-      height: 48px;
+      width: 3em;
+      height: 3em;
     }
 
     &[aria-pressed] {
-      padding: 7px;
+      padding: 0.4375em;
       opacity: 0.55;
     }
 
@@ -157,15 +164,15 @@ div:has(+ .romajin-furigana) {
   input[type="range"] {
     appearance: none;
     width: 100%;
-    height: 16px;
+    height: 1em;
     margin: 0;
-    background: linear-gradient(to right, #fff var(--value, 0%), rgba(255, 255, 255, 0.3) var(--value, 0%)) center / 100% 4px no-repeat;
+    background: linear-gradient(to right, #fff var(--value, 0%), rgba(255, 255, 255, 0.3) var(--value, 0%)) center / 100% 0.25em no-repeat;
     cursor: pointer;
 
     &::-webkit-slider-thumb {
       appearance: none;
-      width: 12px;
-      height: 12px;
+      width: 0.75em;
+      height: 0.75em;
       border-radius: 50%;
       background: #fff;
     }
@@ -175,14 +182,14 @@ div:has(+ .romajin-furigana) {
 
   > input[type="range"] {
     width: min(32cqi, var(--romajin-viewport, 100vh) * 0.55);
-    margin-top: 12px;
+    margin-top: 0.75em;
   }
 }
 
 .romajin-player-track {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.5em;
 
   > div {
     flex: 1;
@@ -202,7 +209,7 @@ div:has(+ .romajin-furigana) {
 .romajin-player-title,
 .romajin-player-artist {
   overflow: hidden;
-  font-size: 18px;
+  font-size: 1.125em;
   line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -220,54 +227,101 @@ div:has(+ .romajin-furigana) {
 .romajin-player-times {
   display: flex;
   justify-content: space-between;
-  font-size: 12px;
   font-variant-numeric: tabular-nums;
   opacity: 0.65;
+
+  /* Not on the row itself, whose width is in em. */
+  > span {
+    font-size: 0.75em;
+  }
 }
 
 .romajin-player-controls {
   display: flex;
   align-items: center;
   justify-content: space-evenly;
-  margin-block: 12px;
+  margin-block: 0.75em;
 }
 
 .romajin-player-volume {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 0.625em;
 
   svg {
     flex: none;
-    width: 14px;
-    height: 14px;
+    width: 0.875em;
+    height: 0.875em;
     opacity: 0.65;
   }
 }
 
-/* Covers the fullscreen view, but stays below its header. */
-.romajin-empty {
+/* Covers the fullscreen view, but stays below its header and lets it scroll. */
+.romajin-cinema {
   position: absolute;
   inset: 0;
   z-index: 1;
   display: grid;
   overflow: hidden;
-  background: #121212;
+  pointer-events: none;
 
   > div {
     grid-area: 1 / 1;
   }
 
-  /* Doubled to win over the two column layout: the player is centered at any width. */
+  /* Doubled to win over the two column layout. */
   .romajin-player.romajin-player {
     display: flex;
     width: 100cqi;
 
+    > * {
+      pointer-events: auto;
+    }
+  }
+}
+
+.romajin-artwork {
+  background: #121212;
+
+  .romajin-player.romajin-player {
     > *,
     > input[type="range"] {
       width: min(70cqi, var(--romajin-viewport, 100vh) * 0.55);
     }
   }
+}
+
+/* Spotify's artist photo stays visible, with a compact player in the corner. */
+.romajin-hero {
+  background:
+    linear-gradient(to top, rgba(0, 0, 0, 0.75), transparent 60%),
+    linear-gradient(to right, rgba(0, 0, 0, 0.45), transparent 60%);
+
+  > div:first-child::before {
+    content: none;
+  }
+
+  .romajin-player.romajin-player {
+    align-items: flex-start;
+    justify-content: flex-end;
+    /* Above Spotify's info cards, which peek in from below. */
+    padding: 3em 3em 6em;
+
+    > *,
+    > input[type="range"] {
+      width: min(100%, 30em);
+    }
+
+    > img {
+      width: 12em;
+      margin-bottom: 1em;
+    }
+  }
+}
+
+/* Spotify's own track info, which appears when the mouse rests. */
+[data-romajin-artist] [style*="--cinema-mode-bg-image"] > div:nth-child(n + 3) {
+  visibility: hidden;
 }
 
 /* Two columns; narrower pages keep the lyrics only. */
@@ -320,6 +374,54 @@ div:has(+ .romajin-furigana) {
 
 [data-romajin-scrolling] [style*="--lyrics-color-active"] div[dir="auto"][data-romajin-state] {
   filter: none;
+}
+
+/* Queue and device panels. Spotify paints them with these variables. */
+[data-romajin-sidebar] .Root__right-sidebar {
+  --background-base: transparent;
+  --background-highlight: rgba(255, 255, 255, 0.1);
+  --background-press: rgba(255, 255, 255, 0.06);
+  /* Menus and tooltips, which have to stay opaque. */
+  --background-elevated-base: #2c2c2e;
+  --background-elevated-highlight: #3a3a3c;
+  --background-elevated-press: #242426;
+  --background-tinted-base: rgba(255, 255, 255, 0.1);
+  --background-tinted-highlight: rgba(255, 255, 255, 0.14);
+  --background-tinted-press: rgba(255, 255, 255, 0.2);
+  --text-base: #fff;
+  --text-subdued: rgba(255, 255, 255, 0.6);
+  --text-bright-accent: #ff5a73;
+  --essential-base: #fff;
+  --essential-subdued: rgba(255, 255, 255, 0.6);
+  --essential-bright-accent: #ff5a73;
+  --encore-body-font-stack: var(--romajin-font);
+  --encore-title-font-stack: var(--romajin-font);
+
+  /* Spotify uses ::before. The blur fades out at the edges, so they are clipped off. */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -80px;
+    z-index: -1;
+    background: #1c1c1e var(--romajin-cover, none) center / cover;
+    filter: blur(50px) saturate(1.6) brightness(0.35);
+    clip-path: inset(80px round 14px);
+    pointer-events: none;
+  }
+
+  aside {
+    background: none;
+  }
+
+  h1,
+  h2 {
+    font-size: 17px;
+    font-weight: 700;
+  }
+
+  img {
+    border-radius: 6px;
+  }
 }
 
 @keyframes romajin-enter {

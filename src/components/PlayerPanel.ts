@@ -11,7 +11,7 @@ function setText(el: HTMLElement, text: string) {
 }
 
 /** Buttons of the hidden playback bar, by the translation key of their label. */
-const NATIVE_BUTTONS = [
+export const NATIVE_BUTTONS = [
   { key: 'playback-control.queue', icon: 'queue' },
   { key: 'playback-control.connect-picker', icon: 'computer' },
 ] as const;
