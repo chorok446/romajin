@@ -1,10 +1,12 @@
 # Romajin
 
+English | [한국어](README.ko.md)
+
 ![Logo](docs/romajin.png)
 
 A [Spicetify](https://spicetify.app) extension that adds furigana, romaji and translations to Japanese lyrics, and gives Spotify an Apple Music look.
 
-This is a fork of [Richie-Z/romajin](https://github.com/Richie-Z/romajin), updated for current Spotify versions. Tested with Spotify 1.3.14 and Spicetify 2.46.7 on macOS.
+This is a fork of [Richie-Z/romajin](https://github.com/Richie-Z/romajin), updated for current Spotify versions. Tested with Spotify 1.3.14 and Spicetify 2.46.7 on macOS. The installation is tested automatically on Windows.
 
 ![Lyrics with furigana next to the player](docs/screenshots/lyrics.jpg)
 
