@@ -6,7 +6,7 @@
 }
 
 /* The furigana line repeats the original, so it takes its place. */
-div:has(+ .romajin-furigana) {
+[data-romajin-replaced] {
   display: none;
 }
 
@@ -332,7 +332,7 @@ div:has(+ .romajin-furigana) {
 }
 
 /* Spotify moves its info cards up to peek in from below. Keep them out of sight until scrolling. */
-[data-romajin-player][data-romajin-cinema] div:has(> .over-cinema-scroll) [data-overlayscrollbars-viewport] > div:nth-child(2) > div {
+[data-romajin-player][data-romajin-cinema] [data-romajin-cinema-view] [data-overlayscrollbars-viewport] > div:nth-child(2) > div {
   transform: none !important;
 }
 

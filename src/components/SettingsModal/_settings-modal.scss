@@ -1,75 +1,102 @@
+/* Grouped lists, like the settings of iOS. */
 .romajin-settings {
-  .setting-box {
-    margin: 1rem 0rem;
+  font-family: var(--romajin-font);
 
-    .title {
-      font-size: 1.5rem;
-      font-weight: 700;
-      text-align: center;
+  h2 {
+    margin: 24px 16px 8px;
+    color: var(--spice-subtext);
+    font-size: 13px;
+    font-weight: 600;
 
-      &:not(:first-child) {
-        padding-top: 2rem;
+    &:first-child {
+      margin-top: 0;
+    }
+  }
+
+  .group {
+    border-radius: 12px;
+    background: var(--spice-highlight-elevated);
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 44px;
+    margin-inline-start: 16px;
+    padding: 10px 16px 10px 0;
+    font-size: 15px;
+
+    + .row {
+      border-top: 0.5px solid rgba(255, 255, 255, 0.16);
+    }
+  }
+
+  .description {
+    margin-top: 2px;
+    color: #b8b8bd;
+    font-size: 12px;
+  }
+
+  select {
+    flex: none;
+    max-width: 50%;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.1);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    &:focus-visible {
+      outline: 2px solid #fff;
+    }
+
+    /* The list is drawn by the system. */
+    option {
+      background: #2c2c2e;
+    }
+  }
+  input[role="switch"] {
+    appearance: none;
+    flex: none;
+    width: 44px;
+    height: 26px;
+    margin: 0;
+    border-radius: 13px;
+    background: rgba(255, 255, 255, 0.22);
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+
+    &::before {
+      content: "";
+      display: block;
+      width: 22px;
+      height: 22px;
+      margin: 2px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+      transition: translate 0.2s ease;
+    }
+
+    &:checked {
+      background: var(--romajin-accent);
+
+      &::before {
+        translate: 18px;
       }
     }
 
-    .card {
-      background-color: var(--spice-highlight-elevated);
-      border-radius: 10px;
-      padding: 1rem 2rem;
-      margin: .5rem 1rem;
-      -webkit-transition: .4s;
-      transition: .4s;
-
-      &.active {
-        background-color: var(--spice-main);
-        margin-bottom: 0rem !important;
-        border-radius: 10px 10px 0px 0px;
-
-        &:hover {
-          background-color: var(--spice-button-disabled);
-        }
-      }
-
-      &.child {
-        margin: 0rem 1rem 0rem 1rem !important;
-        border-radius: 0;
-
-        &:last-child {
-          border-radius: 0 0 10px 10px;
-        }
-      }
-
-      .input {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-
-        .title {
-          font-size: 1.1rem;
-          font-weight: 700;
-          text-align: left;
-        }
-      }
-
-      .input-field {
-        padding-inline: 10px;
-        text-align: center;
-        background-color: var(--spice-sidebar);
-        border: none;
-        height: 32px;
-        width: 200px;
-        color: var(--spice-subtext);
-
-        &:is(select) {
-          width: 200px;
-        }
-      }
-
-      .description {
-        margin-top: 5px;
-        color: var(--spice-subtext);
-        font-size: .8rem;
-      }
+    &:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 2px;
     }
   }
 }

@@ -114,6 +114,7 @@ export class LyricStyleService {
     const pages = [...document.querySelectorAll<HTMLElement>(WRAPPER_SELECTOR)].filter(({ firstElementChild: first }) =>
       first?.tagName === 'DIV' && (!first.hasChildNodes() || first === this.panel.element.parentElement));
     pages.forEach((page) => { page.dataset.romajinPage = '' });
+    document.documentElement.toggleAttribute('data-romajin-lyrics', pages.length > 0);
 
     // Always the same page if there are several, so that they don't take the panel from each other.
     const page = pages[pages.length - 1];
@@ -137,6 +138,7 @@ export class LyricStyleService {
     }
 
     document.documentElement.dataset.romajinCinema = mode;
+    cinema.dataset.romajinCinemaView = '';
     this.cinemaPage.className = `romajin-cinema romajin-${mode}`;
     if (this.cinemaPage.parentElement === cinema && this.cinemaPage.contains(this.panel.element)) return true;
 

@@ -63,6 +63,7 @@ export class RomajinService {
       if (!conversion) missing.add(text);
       this.renderSub(line, original, 'beforebegin', false, conversion?.translation);
       this.renderSub(line, original, 'afterend', isFurigana, conversion?.romaji);
+      original.toggleAttribute('data-romajin-replaced', isFurigana && Boolean(conversion?.romaji));
     });
 
     if (missing.size > 0) this.load([...missing], this.cache);

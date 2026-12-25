@@ -27,6 +27,7 @@ Readings come from a dictionary, so they can be wrong where a singer uses an unu
 - Matching cover and artist photo modes, and a centered player for tracks without lyrics
 - Canvas mode with the video next to the player
 - Queue and device buttons in the player that open Spotify's own panels
+- Home page with large covers, picture tiles in search, and a floating playback bar
 - Colors, fonts, corners and motion across the whole app
 
 The look can't be turned off separately, and its colors take precedence over Marketplace color schemes.
