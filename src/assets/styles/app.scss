@@ -40,6 +40,13 @@ html .encore-dark-theme {
   --encore-variable-font-stack: var(--romajin-font);
 }
 
+/* Text and icons in the accent color, lighter to be readable at small sizes. */
+html:root,
+html .encore-dark-theme {
+  --text-bright-accent: #ff5a73;
+  --essential-bright-accent: #ff5a73;
+}
+
 /* Accent buttons: Spotify hardcodes green hover shades and dark labels. */
 html .encore-bright-accent-set.encore-bright-accent-set {
   --background-highlight: #ff4a62;
