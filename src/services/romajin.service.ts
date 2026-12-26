@@ -1,4 +1,4 @@
-import { getContextText, isJapanese, isOutsidePlayer, t } from "@/utils";
+import { LYRICS_SELECTOR, getContextText, hasKana, isJapanese, observeLyrics, t } from "@/utils";
 import { kuroshiroService } from "./kuroshiro.service";
 import { translatorService } from "./translator.service";
 import { settingService } from "./setting.service";
@@ -6,35 +6,78 @@ import { TRANSLATE_ICON } from "@/constants/TRANSLATE_ICON";
 import ContextNotification from "@/components/ContextNotification";
 import React from "react";
 
-// Spotify's class names are hashed and change between releases, so match on what is stable:
-// the inline color variables of the lyrics wrapper (full page and now playing panel)
-// and the `dir="auto"` that only lyric lines have on a div.
-const LINE_SELECTOR = '[style*="--lyrics-color-active"] div[dir="auto"]';
+// Only lyric lines have `dir="auto"` on a div.
+const LINE_SELECTOR = `${LYRICS_SELECTOR} div[dir="auto"]`;
 const SUB_CLASS = 'romajin-sub';
 /** Shown in place of the original line, which the stylesheet hides. */
 const FURIGANA_CLASS = 'romajin-furigana';
 
-type Conversion = { romaji?: string, translation?: string, failed?: boolean }
+/** Enough for dozens of songs. */
+const MAX_CACHED_LINES = 2000;
+
+/** Without a value it is still loading, or failed. */
+type Conversion = { value?: string, failed?: boolean }
+
+/** Conversions by original line, for one combination of settings. */
+class ConversionCache {
+  private entries = new Map<string, Conversion>();
+  private settings = '';
+
+  public use(settings: string) {
+    if (settings === this.settings) return;
+    // Pending loads keep writing to the old entries, so they can't mix with the new settings.
+    this.settings = settings;
+    this.entries = new Map();
+  }
+
+  public get(text: string) {
+    return this.entries.get(text)?.value;
+  }
+
+  /** Adds entries for the texts that have none yet, which the caller has to load. */
+  public addMissing(texts: Set<string>): [string, Conversion][] {
+    const missing = [...texts].filter((text) => !this.entries.has(text)).map((text): [string, Conversion] => [text, {}]);
+    missing.forEach(([text, conversion]) => this.entries.set(text, conversion));
+    return missing;
+  }
+
+  public removeFailed() {
+    this.entries.forEach(({ failed }, text) => { if (failed) this.entries.delete(text) });
+  }
+
+  /** Not while adding: songs with more lines than the limit would load forever. */
+  public trim() {
+    const excess = Math.max(this.entries.size - MAX_CACHED_LINES, 0);
+    [...this.entries.keys()].slice(0, excess).forEach((text) => this.entries.delete(text));
+  }
+}
 
 export class RomajinService {
   private contextMenu: Spicetify.ContextMenu.Item | null = null;
-  /** Conversions by original line. An entry without values is still loading. */
-  private cache = new Map<string, Conversion>();
-  private settings = '';
+  private readonly readings = new ConversionCache();
+  private readonly translations = new ConversionCache();
 
-  public async init() {
-    await kuroshiroService.init()
+  public init() {
+    // Translations and the context menu don't have to wait for the dictionary.
+    kuroshiroService.init().catch((e) => console.error('[romajin]', e));
     this.initContextMenu()
 
     // Spotify remounts a line whenever it becomes (in)active. Observer callbacks run before
     // the next paint, so cached lines are restored without flickering.
-    new MutationObserver((records) => {
-      if (records.some(isOutsidePlayer)) this.renderLyric();
-    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    observeLyrics(() => this.renderLyric());
     window.addEventListener('romajin:settings', () => this.renderLyric());
+    // Failed lines are retried here instead of on every DOM change.
     Spicetify.Player.addEventListener('songchange', () => {
-      this.cache.forEach((val, key) => { if (val.failed) this.cache.delete(key) })
+      [this.readings, this.translations].forEach((cache) => {
+        cache.removeFailed();
+        cache.trim();
+      });
     })
+    window.addEventListener('online', () => {
+      this.readings.removeFailed();
+      this.translations.removeFailed();
+      this.renderLyric();
+    });
     this.renderLyric()
   }
 
@@ -42,31 +85,31 @@ export class RomajinService {
     * Renders the conversions of all visible lyric lines, loading the missing ones.
     */
   public renderLyric(): void {
-    const lines = document.querySelectorAll<HTMLElement>(LINE_SELECTOR);
+    const lines = [...document.querySelectorAll<HTMLElement>(LINE_SELECTOR)].flatMap((line) => {
+      const original = line.querySelector<HTMLElement>(`:scope > div:not(.${SUB_CLASS})`);
+      return original ? [{ line, original, text: original.textContent ?? '' }] : [];
+    });
     if (lines.length === 0) return;
 
     const kuroshiroSetting = settingService.getKuroshiroSetting();
+    const { active, targetLanguage } = settingService.getTranslatorSetting();
     const isFurigana = kuroshiroSetting.mode === 'furigana';
-    const settings = JSON.stringify([settingService.getTranslatorSetting(), kuroshiroSetting]);
-    if (settings !== this.settings) {
-      // Pending loads keep writing to the old map, so they can't mix with the new settings.
-      this.settings = settings;
-      this.cache = new Map();
-    }
+    this.readings.use(JSON.stringify(kuroshiroSetting));
+    this.translations.use(targetLanguage);
 
-    const missing = new Set<string>();
-    lines.forEach((line) => {
-      const original = line.querySelector<HTMLElement>(`:scope > div:not(.${SUB_CLASS})`);
-      if (!original) return;
-      const text = original.textContent ?? '';
-      const conversion = isJapanese(text) ? this.cache.get(text) : {};
-      if (!conversion) missing.add(text);
-      this.renderSub(line, original, 'beforebegin', false, conversion?.translation);
-      this.renderSub(line, original, 'afterend', isFurigana, conversion?.romaji);
-      original.toggleAttribute('data-romajin-replaced', isFurigana && Boolean(conversion?.romaji));
+    // Lines with only kanji are Chinese, unless there is kana elsewhere in the song.
+    const isJapaneseSong = lines.some(({ text }) => hasKana(text));
+    const japanese = new Set(lines.map(({ text }) => text).filter((text) => isJapanese(text, isJapaneseSong)));
+    lines.forEach(({ line, original, text }) => {
+      const reading = japanese.has(text) ? this.readings.get(text) : undefined;
+      const translation = active && japanese.has(text) ? this.translations.get(text) : undefined;
+      this.renderSub(line, original, 'beforebegin', false, translation);
+      this.renderSub(line, original, 'afterend', isFurigana, reading);
+      original.toggleAttribute('data-romajin-replaced', isFurigana && Boolean(reading));
     });
 
-    if (missing.size > 0) this.load([...missing], this.cache);
+    this.loadReadings(this.readings.addMissing(japanese));
+    if (active) this.loadTranslations(this.translations.addMissing(japanese));
   }
 
   /**
@@ -91,28 +134,34 @@ export class RomajinService {
     if (!current) original.insertAdjacentElement(position, sub);
   }
 
-  private async load(texts: string[], cache: Map<string, Conversion>) {
-    const conversions = texts.map((text) => {
-      const conversion: Conversion = {};
-      cache.set(text, conversion);
-      return conversion;
-    });
-
-    const romaji = Promise.all(texts.map(async (text, i) => {
-      conversions[i].romaji = await kuroshiroService.convert(text);
+  private async loadReadings(missing: [string, Conversion][]) {
+    if (missing.length === 0) return;
+    const errors = new Set<unknown>();
+    await Promise.all(missing.map(async ([text, conversion]) => {
+      try {
+        conversion.value = await kuroshiroService.convert(text);
+      } catch (e) {
+        conversion.failed = true;
+        errors.add(e);
+      }
     }));
-    const translation = settingService.getTranslatorSetting().active
-      ? translatorService.translate(texts).then((res) => res.forEach((val, i) => { conversions[i].translation = val }))
-      : Promise.resolve();
+    errors.forEach((e) => console.error('[romajin]', e));
+    this.renderLyric();
+  }
 
-    await Promise.all([romaji, translation].map((task) => (task as Promise<unknown>)
-      .catch((e) => {
+  private loadTranslations(missing: [string, Conversion][]) {
+    const conversions = new Map(missing);
+    // Handled separately, so that a failed batch doesn't take the others with it.
+    translatorService.toBatches([...conversions.keys()]).forEach(async (texts) => {
+      try {
+        const translations = await translatorService.translate(texts);
+        texts.forEach((text, i) => { conversions.get(text)!.value = translations[i] });
+      } catch (e) {
         console.error('[romajin]', e);
-        // Retried on the next song instead of on every DOM change.
-        conversions.forEach((conversion) => { conversion.failed = true });
-      })
-      .then(() => this.renderLyric())
-    ));
+        texts.forEach((text) => { conversions.get(text)!.failed = true });
+      }
+      this.renderLyric();
+    });
   }
 
   private initContextMenu() {
@@ -124,17 +173,19 @@ export class RomajinService {
       t('contextMenu'),
       async () => {
         const ori = selectedText;
-        const translated = settingService.getTranslatorSetting().active
-          ? await translatorService.translate([ori]).then(([val]) => val).catch((e) => {
-            console.error('[romajin]', e);
-            return undefined;
-          })
-          : undefined;
-        Spicetify.showNotification(React.createElement(ContextNotification, {
-          ori,
-          romaji: await kuroshiroService.convert(ori),
-          translated
-        }) as any, false, 3500)
+        const setting = settingService.getKuroshiroSetting();
+        const orUndefined = (task: Promise<string>) => task.catch((e) => {
+          console.error('[romajin]', e);
+          return undefined;
+        });
+        const [romaji, translated] = await Promise.all([
+          // The notification shows plain text, but furigana is HTML.
+          orUndefined(kuroshiroService.convert(ori, setting.mode === 'furigana' ? { ...setting, mode: 'spaced' } : setting)),
+          settingService.getTranslatorSetting().active
+            ? orUndefined(translatorService.translate([ori]).then(([val]) => val))
+            : undefined,
+        ]);
+        Spicetify.showNotification(React.createElement(ContextNotification, { ori, romaji, translated }) as any, false, 3500)
       },
       () => {
         selectedText = getContextText() ?? '';

@@ -1,35 +1,51 @@
 import { getDefaultTargetLanguage } from "@/utils";
-import { KuroshiroSettingModel } from "@/models/KuroshiroSettingModel";
+import { LANGUAGES } from "@/constants/LANGUAGES";
+import { KuroshiroMode, KuroshiroSettingModel, KuroshiroTo } from "@/models/KuroshiroSettingModel";
 import { TranslateSettingModel } from "@/models/TranslateSettingModel"
-
-const DEFAULT_KUROSHIRO_SETTING: KuroshiroSettingModel = {
-  to: "romaji",
-  mode: "spaced"
-}
 
 export class SettingService {
   private readonly translatorSettingKey: string = "romajin:translator"
   private readonly kuroshiroSettingKey: string = "romajin:kuroshiro"
 
   public getTranslatorSetting(): TranslateSettingModel {
-    const localData = localStorage.getItem(this.translatorSettingKey);
-    return localData ? JSON.parse(localData) : { active: true, targetLanguage: getDefaultTargetLanguage() }
+    const { active, targetLanguage } = this.read<TranslateSettingModel>(this.translatorSettingKey);
+    return {
+      active: typeof active === 'boolean' ? active : true,
+      targetLanguage: targetLanguage && LANGUAGES.includes(targetLanguage) ? targetLanguage : getDefaultTargetLanguage(),
+    }
   }
 
-  public setTranslatorSetting(setting: TranslateSettingModel) {
-    localStorage.setItem(this.translatorSettingKey, JSON.stringify(setting))
-    window.dispatchEvent(new Event('romajin:settings'))
+  public setTranslatorSetting(changes: Partial<TranslateSettingModel>) {
+    this.write(this.translatorSettingKey, changes)
   }
 
   public getKuroshiroSetting(): KuroshiroSettingModel {
-    const localData = localStorage.getItem(this.kuroshiroSettingKey);
-    return localData ? JSON.parse(localData) : DEFAULT_KUROSHIRO_SETTING
+    const { to, mode } = this.read<KuroshiroSettingModel>(this.kuroshiroSettingKey);
+    return {
+      to: Object.values<unknown>(KuroshiroTo).includes(to) ? to! : 'romaji',
+      mode: Object.values<unknown>(KuroshiroMode).includes(mode) ? mode! : 'spaced',
+    }
   }
 
-  public setKuroshiroSetting(setting: KuroshiroSettingModel) {
-    localStorage.setItem(this.kuroshiroSettingKey, JSON.stringify(setting))
+  public setKuroshiroSetting(changes: Partial<KuroshiroSettingModel>) {
+    this.write(this.kuroshiroSettingKey, changes)
+  }
+
+  /** The stored values, which can be missing or invalid. */
+  private read<T>(key: string): Partial<T> {
+    try {
+      const data = JSON.parse(localStorage.getItem(key) ?? '{}');
+      return data && typeof data === 'object' ? data : {};
+    } catch {
+      return {};
+    }
+  }
+
+  /** Only stores what the user changed, so that the other defaults can still follow Spotify's language. */
+  private write<T>(key: string, changes: Partial<T>) {
+    localStorage.setItem(key, JSON.stringify({ ...this.read<T>(key), ...changes }))
     window.dispatchEvent(new Event('romajin:settings'))
   }
 }
 
-export const settingService = new SettingService()  
+export const settingService = new SettingService()

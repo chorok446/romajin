@@ -1,7 +1,6 @@
 import { NATIVE_BUTTONS, PlayerPanel, getNativeButton } from '@/components/PlayerPanel';
-import { isOutsidePlayer } from '@/utils';
+import { LYRICS_SELECTOR, isOutsidePlayer, observeLyrics } from '@/utils';
 
-const WRAPPER_SELECTOR = '[style*="--lyrics-color-active"]';
 const SCROLL_IDLE_MS = 2500;
 const BACKDROP_SIZE = 128;
 const CINEMA_MODES = ['artwork', 'hero', 'canvas'];
@@ -70,11 +69,10 @@ export class LyricStyleService {
     };
     Spicetify.Player.addEventListener('songchange', update);
     new MutationObserver((records) => {
-      if (!records.some(isOutsidePlayer)) return;
-      // Right away, so that remounted lines don't flicker. The rest can wait for the next frame.
-      this.markLines();
-      frame ||= requestAnimationFrame(update);
+      if (!frame && records.some(isOutsidePlayer)) frame = requestAnimationFrame(update);
     }).observe(document.body, { childList: true, subtree: true, attributeFilter: ['aria-checked', 'data-active'] });
+    // Right away, so that remounted lines don't flicker. The rest can wait for the next frame.
+    observeLyrics(() => this.markLines());
     update();
     this.markLines();
   }
@@ -111,7 +109,7 @@ export class LyricStyleService {
     * div, the now playing panel doesn't. React never adds children to it, so it's safe to use.
     */
   private mountPanel() {
-    const pages = [...document.querySelectorAll<HTMLElement>(WRAPPER_SELECTOR)].filter(({ firstElementChild: first }) =>
+    const pages = [...document.querySelectorAll<HTMLElement>(LYRICS_SELECTOR)].filter(({ firstElementChild: first }) =>
       first?.tagName === 'DIV' && (!first.hasChildNodes() || first === this.panel.element.parentElement));
     pages.forEach((page) => { page.dataset.romajinPage = '' });
     document.documentElement.toggleAttribute('data-romajin-lyrics', pages.length > 0);
@@ -157,7 +155,7 @@ export class LyricStyleService {
     * Only sets attributes, which the observers don't listen to.
     */
   private markLines() {
-    document.querySelectorAll(WRAPPER_SELECTOR).forEach((wrapper) => {
+    document.querySelectorAll(LYRICS_SELECTOR).forEach((wrapper) => {
       const lines = [...wrapper.querySelectorAll<HTMLElement>('div[dir="auto"]')];
       // Reading styles is slow, and most DOM changes have nothing to do with the lyrics.
       const getKey = () => lines.map(({ className, dataset }) => `${className}:${dataset.romajinState}`).join();

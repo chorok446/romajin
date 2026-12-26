@@ -1,6 +1,8 @@
 import { t } from '@/utils';
 
 const REFRESH_MS = 250;
+/** Everything but the time rarely changes, so it is only checked on every nth refresh. */
+const FULL_REFRESH_TICKS = 4;
 
 type Track = { name?: string, artists?: { name: string }[], metadata?: Record<string, string> }
 
@@ -59,6 +61,9 @@ export class PlayerPanel {
     return { key, button };
   });
   private dragging: HTMLInputElement | null = null;
+  private ticks = 0;
+  /** How many of the next refreshes are full ones, because Spotify applies changes with a delay. */
+  private settling = 0;
 
   public constructor() {
     this.element.className = 'romajin-player';
@@ -87,7 +92,17 @@ export class PlayerPanel {
     volumeRow.innerHTML = icon('volume');
     volumeRow.append(this.volume);
 
-    setInterval(() => { if (this.element.isConnected) this.refresh() }, REFRESH_MS);
+    setInterval(() => {
+      if (!this.element.isConnected || document.hidden) return;
+      this.ticks += 1;
+      if (this.settling > 0 || this.ticks % FULL_REFRESH_TICKS === 0) {
+        this.settling = Math.max(this.settling - 1, 0);
+        this.refresh();
+      } else {
+        this.refreshTime();
+      }
+    }, REFRESH_MS);
+    ['songchange', 'onplaypause'].forEach((type) => Spicetify.Player.addEventListener(type, () => this.refreshSoon()));
   }
 
   public setCover(url: string) {
@@ -106,13 +121,7 @@ export class PlayerPanel {
       track.metadata?.album_title
     ].filter(Boolean).join(' — '));
 
-    const duration = Player.getDuration() || 1;
-    const position = this.dragging === this.progress
-      ? this.progress.valueAsNumber * duration
-      : Math.min(Player.getProgress(), duration);
-    setTime(this.elapsed, Player.formatTime(position));
-    setTime(this.remaining, `-${Player.formatTime(duration - position)}`);
-    this.setSlider(this.progress, position / duration);
+    this.refreshTime();
     this.setSlider(this.volume, Player.getVolume());
 
     this.setIcon(this.play, Player.isPlaying() ? 'pause' : 'play');
@@ -127,6 +136,24 @@ export class PlayerPanel {
       button.disabled = !native || native.disabled;
       button.setAttribute('aria-pressed', String(native?.dataset.active === 'true'));
     });
+  }
+
+  private refreshSoon() {
+    this.settling = FULL_REFRESH_TICKS;
+    if (this.element.isConnected) this.refresh();
+  }
+
+  private refreshTime() {
+    const { Player } = Spicetify;
+    if (!Player.data?.item) return;
+
+    const duration = Player.getDuration() || 1;
+    const position = this.dragging === this.progress
+      ? this.progress.valueAsNumber * duration
+      : Math.min(Player.getProgress(), duration);
+    setTime(this.elapsed, Player.formatTime(position));
+    setTime(this.remaining, `-${Player.formatTime(duration - position)}`);
+    this.setSlider(this.progress, position / duration);
   }
 
   private setIcon(button: HTMLButtonElement, name: Spicetify.Icon) {
@@ -152,7 +179,7 @@ export class PlayerPanel {
     button.setAttribute('aria-label', label);
     button.addEventListener('click', () => {
       onClick();
-      this.refresh();
+      this.refreshSoon();
     });
     return button;
   }

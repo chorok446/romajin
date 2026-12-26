@@ -1,5 +1,5 @@
 import './_settings-modal.scss'
-import React, { useEffect, useState } from 'react'
+import React, { useState } from 'react'
 import { TranslateSettingModel } from '@/models/TranslateSettingModel'
 import { getLanguageNames, t } from '@/utils'
 import { settingService } from '@/services/setting.service'
@@ -9,13 +9,14 @@ export default function SettingModal() {
   const [translate, setTranslate] = useState<TranslateSettingModel>(settingService.getTranslatorSetting())
   const [kuroshiro, setKuroshiro] = useState<KuroshiroSettingModel>(settingService.getKuroshiroSetting())
 
-  useEffect(() => {
-    settingService.setTranslatorSetting(translate)
-  }, [translate])
-
-  useEffect(() => {
-    settingService.setKuroshiroSetting(kuroshiro)
-  }, [kuroshiro])
+  const updateTranslate = (changes: Partial<TranslateSettingModel>) => {
+    settingService.setTranslatorSetting(changes)
+    setTranslate(settingService.getTranslatorSetting())
+  }
+  const updateKuroshiro = (changes: Partial<KuroshiroSettingModel>) => {
+    settingService.setKuroshiroSetting(changes)
+    setKuroshiro(settingService.getKuroshiroSetting())
+  }
 
   return (
     <div className='romajin-settings'>
@@ -30,10 +31,7 @@ export default function SettingModal() {
             type='checkbox'
             role='switch'
             checked={translate.active}
-            onChange={(e) => {
-              const active = e.target.checked;
-              setTranslate((data) => ({ ...data, active }));
-            }}
+            onChange={(e) => updateTranslate({ active: e.target.checked })}
           />
         </label>
         {translate.active && (
@@ -41,10 +39,7 @@ export default function SettingModal() {
             {t('targetLanguage')}
             <select
               value={translate.targetLanguage}
-              onChange={(e) => {
-                const targetLanguage = e.target.value;
-                setTranslate((data) => ({ ...data, targetLanguage }));
-              }}
+              onChange={(e) => updateTranslate({ targetLanguage: e.target.value })}
             >
               {getLanguageNames().map(({ code, name }) => <option value={code} key={code}>{name}</option>)}
             </select>
@@ -60,10 +55,7 @@ export default function SettingModal() {
           </div>
           <select
             value={kuroshiro.to}
-            onChange={(e) => {
-              const to = e.target.value as `${KuroshiroTo}`;
-              setKuroshiro((data) => ({ ...data, to }));
-            }}
+            onChange={(e) => updateKuroshiro({ to: e.target.value as `${KuroshiroTo}` })}
           >
             {Object.values(KuroshiroTo).map((to) => <option value={to} key={to}>{t(to)}</option>)}
           </select>
@@ -75,10 +67,7 @@ export default function SettingModal() {
           </div>
           <select
             value={kuroshiro.mode}
-            onChange={(e) => {
-              const mode = e.target.value as `${KuroshiroMode}`;
-              setKuroshiro((data) => ({ ...data, mode }));
-            }}
+            onChange={(e) => updateKuroshiro({ mode: e.target.value as `${KuroshiroMode}` })}
           >
             {Object.values(KuroshiroMode).map((mode) => <option value={mode} key={mode}>{t(mode)}</option>)}
           </select>

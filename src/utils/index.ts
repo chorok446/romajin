@@ -1,6 +1,7 @@
-import isJapanese from './isJapanese';
+import isJapanese, { hasKana } from './isJapanese';
 
-export { isJapanese }
+export { isJapanese, hasKana }
+export * from './async';
 export * from './spicetify';
 export * from './kuromojiBuilder';
 export * from './dom';

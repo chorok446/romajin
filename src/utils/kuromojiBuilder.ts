@@ -1,3 +1,5 @@
+import { withTimeout } from './async';
+
 const kuroshiroPath =
   'https://cdn.jsdelivr.net/npm/kuroshiro@1.2.0/dist/kuroshiro.min.js';
 const kuroshiroIntegrity =
@@ -9,27 +11,24 @@ const kuromojiIntegrity =
 
 const dictPath = 'https:/cdn.jsdelivr.net/npm/kuromoji@0.1.2/dict';
 
-export class KuroshiroBuilder {
-  constructor() {
-    this.addScript(kuroshiroPath, kuroshiroIntegrity);
-    this.addScript(kuromojiPath, kuromojiIntegrity);
-  }
+const SCRIPT_TIMEOUT_MS = 30_000;
+/** Generous, because the dictionary has 17 MB. */
+const DICT_TIMEOUT_MS = 180_000;
 
+export class KuroshiroBuilder {
+  /** Rejects if a script or the dictionary can't be loaded. */
   public async createKuroshiro(): Promise<Kuroshiro> {
-    // Wait for JSDeliver to load Kuroshiro and Kuromoji
-    while (
-      typeof Kuroshiro === 'undefined' ||
-      typeof KuromojiAnalyzer === 'undefined'
-    ) {
-      await new Promise((resolve) => setTimeout(resolve, 50));
-    }
+    await Promise.all([
+      this.loadScript(kuroshiroPath, kuroshiroIntegrity, () => typeof Kuroshiro !== 'undefined'),
+      this.loadScript(kuromojiPath, kuromojiIntegrity, () => typeof KuromojiAnalyzer !== 'undefined'),
+    ]);
 
     // eslint-disable-next-line new-cap
     const kuroshiro = new (Kuroshiro as any).default();
 
     const restoreXHR = this.applyKuromojiFix();
     try {
-      await kuroshiro.init(new KuromojiAnalyzer({ dictPath }));
+      await withTimeout(kuroshiro.init(new KuromojiAnalyzer({ dictPath })), DICT_TIMEOUT_MS, 'The dictionary took too long to load');
     } finally {
       restoreXHR();
     }
@@ -58,18 +57,31 @@ export class KuroshiroBuilder {
   }
 
   /** @param integrity Keeps a changed file from running. Update it along with the version. */
-  private addScript(url: string, integrity: string): void {
-    if (document.body.querySelector(`script[src='${url}']`) !== null) {
-      // script already added by another extension
-      return;
+  private async loadScript(url: string, integrity: string, isLoaded: () => boolean): Promise<void> {
+    if (isLoaded()) return;
+
+    // Another extension may have added it already.
+    const existing = document.body.querySelector<HTMLScriptElement>(`script[src='${url}']`);
+    const script = existing ?? document.createElement('script');
+    const loaded = new Promise<void>((resolve, reject) => {
+      script.addEventListener('load', () => resolve());
+      script.addEventListener('error', () => reject(new Error(`Could not load ${url}`)));
+    });
+
+    if (!existing) {
+      script.setAttribute('type', 'text/javascript');
+      script.setAttribute('integrity', integrity);
+      script.setAttribute('crossorigin', 'anonymous');
+      script.setAttribute('src', url);
+      document.body.prepend(script);
     }
 
-    const script = document.createElement('script');
-    script.setAttribute('type', 'text/javascript');
-    script.setAttribute('integrity', integrity);
-    script.setAttribute('crossorigin', 'anonymous');
-    script.setAttribute('src', url);
-
-    document.body.prepend(script);
+    try {
+      await withTimeout(loaded, SCRIPT_TIMEOUT_MS, `Loading ${url} took too long`);
+    } catch (e) {
+      // A failed script never loads again, so the next attempt needs a new one.
+      script.remove();
+      throw e;
+    }
   }
 }

@@ -10,7 +10,6 @@ import { t, waitForSpicetify } from '@/utils';
 export default async function main() {
   await waitForSpicetify();
 
-  // Registered before init() so settings stay reachable if the dictionary fails to load.
   new Spicetify.Menu.Item(
     t('settings'),
     false,
@@ -24,6 +23,6 @@ export default async function main() {
     TRANSLATE_ICON as any
   ).register()
 
+  romajinService.init()
   lyricStyleService.init()
-  await romajinService.init()
 }
