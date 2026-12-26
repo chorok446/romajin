@@ -91,3 +91,15 @@ test('only scrolling the lyrics brings sung lines back', async (t) => {
   app.document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageUp', bubbles: true }));
   assert.ok(root.hasAttribute('data-romajin-scrolling'));
 });
+
+test("keeps the background of Spotify's lyrics page when only the app look is on", async (t) => {
+  const app = await start(t, { storage: { 'romajin:style': '{"lyrics":false}' } });
+  const { document } = app;
+  document.body.innerHTML = '<div class="main-view-container__scroll-node-child"><main id="page"></main></div>';
+  app.showLyrics(LINES);
+  const background = document.querySelector('#page > div > div');
+  const hidden = [...document.getElementById('romajin').sheet.cssRules]
+    .flatMap((rule) => (rule.media && rule.media.mediaText !== 'not all' ? [...rule.cssRules] : []))
+    .filter(({ style, selectorText }) => style?.display === 'none' && background.matches(selectorText));
+  assert.deepEqual(hidden.map(({ selectorText }) => selectorText), []);
+});
