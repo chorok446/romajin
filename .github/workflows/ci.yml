@@ -21,6 +21,7 @@ jobs:
       - run: npm run build
       - name: Check that the committed romajin.js is up to date
         run: git diff --exit-code --stat romajin.js
+      - run: npm test
 
   # Runs the installer against a real Spotify, in the PowerShell that comes with Windows.
   install-windows:
