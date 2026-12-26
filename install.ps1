@@ -18,9 +18,23 @@
 
   $extensions = "$env:APPDATA\spicetify\Extensions"
   New-Item -ItemType Directory -Force $extensions | Out-Null
-  iwr -useb https://github.com/chorok446/romajin/releases/latest/download/romajin.js -OutFile "$extensions\romajin.js"
+  # Keep the installed version unless the new one is complete.
+  $download = "$extensions\romajin.js.download"
+  try {
+    iwr -useb https://github.com/chorok446/romajin/releases/latest/download/romajin.js -OutFile $download
+    if (-not (Select-String -Quiet -SimpleMatch 'romajin:translator' $download)) { throw 'romajin.js가 아닌 파일을 받았습니다.' }
+    Move-Item -Force $download "$extensions\romajin.js"
+  } catch {
+    Remove-Item -Force -ErrorAction SilentlyContinue $download
+    Write-Host "romajin.js를 받지 못했습니다. 인터넷 연결을 확인하고 다시 실행하세요. ($_)" -ForegroundColor Red
+    return
+  }
 
   & $spicetify config extensions romajin.js
+  if ($LASTEXITCODE -ne 0) {
+    Write-Host 'Spicetify 설정을 바꾸지 못했습니다. 이 창을 캡처해서 보내주세요.' -ForegroundColor Red
+    return
+  }
   & $spicetify backup apply
   # "backup" fails when a backup already exists, so start over from the original files
   if ($LASTEXITCODE -ne 0) { & $spicetify restore backup apply }
