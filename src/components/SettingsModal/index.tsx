@@ -1,13 +1,22 @@
 import './_settings-modal.scss'
 import React, { useState } from 'react'
+import { StyleSettingModel } from '@/models/StyleSettingModel'
 import { TranslateSettingModel } from '@/models/TranslateSettingModel'
 import { getLanguageNames, t } from '@/utils'
 import { settingService } from '@/services/setting.service'
 import { KuroshiroMode, KuroshiroSettingModel, KuroshiroTo } from '@/models/KuroshiroSettingModel'
 
+const STYLES = [
+  { key: 'app', label: 'appStyle', description: 'appStyleDescription' },
+  { key: 'lyrics', label: 'lyricsStyle', description: 'lyricsStyleDescription' },
+  { key: 'hideSung', label: 'hideSung', description: 'hideSungDescription' },
+  { key: 'blur', label: 'blur', description: 'blurDescription' },
+] as const
+
 export default function SettingModal() {
   const [translate, setTranslate] = useState<TranslateSettingModel>(settingService.getTranslatorSetting())
   const [kuroshiro, setKuroshiro] = useState<KuroshiroSettingModel>(settingService.getKuroshiroSetting())
+  const [style, setStyle] = useState<StyleSettingModel>(settingService.getStyleSetting())
 
   const updateTranslate = (changes: Partial<TranslateSettingModel>) => {
     settingService.setTranslatorSetting(changes)
@@ -16,6 +25,10 @@ export default function SettingModal() {
   const updateKuroshiro = (changes: Partial<KuroshiroSettingModel>) => {
     settingService.setKuroshiroSetting(changes)
     setKuroshiro(settingService.getKuroshiroSetting())
+  }
+  const updateStyle = (changes: Partial<StyleSettingModel>) => {
+    settingService.setStyleSetting(changes)
+    setStyle(settingService.getStyleSetting())
   }
 
   return (
@@ -72,6 +85,23 @@ export default function SettingModal() {
             {Object.values(KuroshiroMode).map((mode) => <option value={mode} key={mode}>{t(mode)}</option>)}
           </select>
         </label>
+      </div>
+      <h2>{t('style')}</h2>
+      <div className='group'>
+        {STYLES.filter(({ key }) => style.lyrics || key === 'app' || key === 'lyrics').map(({ key, label, description }) => (
+          <label className='row' key={key}>
+            <div>
+              {t(label)}
+              <p className='description'>{t(description)}</p>
+            </div>
+            <input
+              type='checkbox'
+              role='switch'
+              checked={style[key]}
+              onChange={(e) => updateStyle({ [key]: e.target.checked })}
+            />
+          </label>
+        ))}
       </div>
     </div>
   )

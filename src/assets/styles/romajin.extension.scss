@@ -23,469 +23,472 @@
   --romajin-font: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Apple SD Gothic Neo", "PingFang SC", sans-serif;
 }
 
-[style*="--lyrics-color-active"] div[dir="auto"] {
-  font-family: var(--romajin-font);
-  font-weight: 700;
-  letter-spacing: normal;
-}
-
-/* The panel has its own controls. Spotify offsets the fullscreen view by the bar's height. */
-[data-romajin-player] {
-  .Root__now-playing-bar {
-    display: none;
+/* Always true, see app.scss. */
+@media (min-height: 0) {
+  [style*="--lyrics-color-active"] div[dir="auto"] {
+    font-family: var(--romajin-font);
+    font-weight: 700;
+    letter-spacing: normal;
   }
 
-  .Root__top-container.Root__top-container {
-    --now-playing-bar-height: 0px;
-  }
-}
+  /* The panel has its own controls. Spotify offsets the fullscreen view by the bar's height. */
+  [data-romajin-player] {
+    .Root__now-playing-bar {
+      display: none;
+    }
 
-/* Apple Music look. */
-[data-romajin-page] {
-  --lyrics-color-active: #fff !important;
-  --lyrics-color-inactive: #fff !important;
-  --lyrics-color-passed: #fff !important;
-  container: romajin / inline-size;
-
-  /* The page is as tall as its lyrics. 100cqh is the visible height, because the nearest container
-     with a height is Spotify's scroll area, or the overlay below. */
-  > div:first-child {
-    display: grid;
-    align-items: start;
-    overflow: clip;
-    isolation: isolate;
-
-    &::before {
-      content: "";
-      grid-area: 1 / 1;
-      position: sticky;
-      top: 0;
-      height: 100cqh;
-      background: #1c1c1e var(--romajin-backdrop, none) center / cover;
+    .Root__top-container.Root__top-container {
+      --now-playing-bar-height: 0px;
     }
   }
 
-  /* Lyrics, or Spotify's loading and error states, which would end up behind the background. */
-  > div:nth-child(2) {
-    position: relative;
+  /* Apple Music look. */
+  [data-romajin-page] {
+    --lyrics-color-active: #fff !important;
+    --lyrics-color-inactive: #fff !important;
+    --lyrics-color-passed: #fff !important;
+    container: romajin / inline-size;
 
-    > span {
-      margin-inline: 32px;
-      font-family: var(--romajin-font);
-      font-size: clamp(20px, 2cqi, 32px);
-      opacity: 0.6;
+    /* The page is as tall as its lyrics. 100cqh is the visible height, because the nearest container
+       with a height is Spotify's scroll area, or the overlay below. */
+    > div:first-child {
+      display: grid;
+      align-items: start;
+      overflow: clip;
+      isolation: isolate;
+
+      &::before {
+        content: "";
+        grid-area: 1 / 1;
+        position: sticky;
+        top: 0;
+        height: 100cqh;
+        background: #1c1c1e var(--romajin-backdrop, none) center / cover;
+      }
+    }
+
+    /* Lyrics, or Spotify's loading and error states, which would end up behind the background. */
+    > div:nth-child(2) {
+      position: relative;
+
+      > span {
+        margin-inline: 32px;
+        font-family: var(--romajin-font);
+        font-size: clamp(20px, 2cqi, 32px);
+        opacity: 0.6;
+      }
+    }
+
+    div[dir="auto"] {
+      font-size: clamp(28px, 4.5cqi, 56px);
+      line-height: 1.2;
+      padding-block: 0.15em;
+    }
+
+    /* Spotify centers the active line; the margin moves it above the center. */
+    div[data-romajin-state="active"] {
+      scroll-margin-bottom: 20vh;
     }
   }
 
-  div[dir="auto"] {
-    font-size: clamp(28px, 4.5cqi, 56px);
-    line-height: 1.2;
-    padding-block: 0.15em;
-  }
-
-  /* Spotify centers the active line; the margin moves it above the center. */
-  div[data-romajin-state="active"] {
-    scroll-margin-bottom: 20vh;
-  }
-}
-
-.romajin-player {
-  display: none;
-  grid-area: 1 / 1;
-  position: sticky;
-  top: 0;
-  box-sizing: border-box;
-  width: 45cqi;
-  height: 100cqh;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  /* Everything inside is in em, so the player grows with the page. */
-  font-size: clamp(16px, min(1.05cqi, 100cqh * 0.019), 28px);
-  font-family: var(--romajin-font);
-
-  > * {
-    box-sizing: border-box;
-    width: min(32cqi, 100cqh * 0.55);
-  }
-
-  img {
-    aspect-ratio: 1;
-    object-fit: cover;
-    border-radius: 0.625em;
-    box-shadow: 0 0.75em 3em rgba(0, 0, 0, 0.4);
-    margin-bottom: 1.25em;
-  }
-
-  svg {
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
-
-  button,
-  input {
-    font-size: inherit;
-  }
-
-  button {
-    width: 2em;
-    height: 2em;
-    padding: 0.25em;
-    border: 0;
-    border-radius: 0.5em;
-    background: none;
-    color: inherit;
-    cursor: pointer;
-    transition: transform 0.15s ease, opacity 0.15s ease;
-
-    &:hover { transform: scale(1.08); }
-    &:active { transform: scale(0.94); }
-    &:focus-visible { outline: 2px solid #fff; }
-
-    &.romajin-player-play {
-      width: 3em;
-      height: 3em;
-    }
-
-    &[aria-pressed] {
-      padding: 0.4375em;
-      opacity: 0.55;
-    }
-
-    &[aria-pressed="true"] {
-      opacity: 1;
-      background: rgba(255, 255, 255, 0.18);
-    }
-  }
-
-  input[type="range"] {
-    appearance: none;
-    width: 100%;
-    height: 1em;
-    margin: 0;
-    background: none;
-    overflow: hidden;
-    cursor: pointer;
-
-    &::-webkit-slider-thumb {
-      appearance: none;
-      width: 0.75em;
-      height: 0.75em;
-      border-radius: 50%;
-      background: #fff;
-      /* The track: a bar on both sides of the thumb, cut off by the slider. */
-      border-image: linear-gradient(to right, #fff 50%, rgba(255, 255, 255, 0.3) 0) 0 1 / calc(50% - 0.125em) 100vw / 0 100vw;
-    }
-
-    &:focus-visible { outline: 2px solid #fff; }
-  }
-
-  > input[type="range"] {
-    width: min(32cqi, 100cqh * 0.55);
-    margin-top: 0.75em;
-  }
-}
-
-.romajin-player-track {
-  display: flex;
-  align-items: center;
-  gap: 0.5em;
-
-  > div {
-    flex: 1;
-    min-width: 0;
-  }
-
-  button {
-    flex: none;
-
-    &:disabled {
-      opacity: 0.25;
-      pointer-events: none;
-    }
-  }
-}
-
-.romajin-player-title,
-.romajin-player-artist {
-  overflow: hidden;
-  font-size: 1.125em;
-  line-height: 1.4;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.romajin-player-title {
-  font-weight: 700;
-}
-
-.romajin-player-artist {
-  font-weight: 500;
-  opacity: 0.65;
-}
-
-.romajin-player-times {
-  display: flex;
-  justify-content: space-between;
-  font-variant-numeric: tabular-nums;
-  opacity: 0.65;
-
-  /* Not on the row itself, whose width is in em. */
-  > span {
-    font-size: 0.75em;
-
-    &::before {
-      content: attr(data-time);
-    }
-  }
-}
-
-.romajin-player-controls {
-  display: flex;
-  align-items: center;
-  justify-content: space-evenly;
-  margin-block: 0.75em;
-}
-
-.romajin-player-volume {
-  display: flex;
-  align-items: center;
-  gap: 0.625em;
-
-  svg {
-    flex: none;
-    width: 0.875em;
-    height: 0.875em;
-    opacity: 0.65;
-  }
-}
-
-/* Covers the fullscreen view, but stays below its header and lets it scroll. */
-.romajin-cinema {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  display: grid;
-  container-type: size;
-  overflow: hidden;
-  pointer-events: none;
-
-  > div {
-    grid-area: 1 / 1;
-  }
-
-  /* Doubled to win over the two column layout, which Canvas mode uses as well. */
-  &:not(.romajin-canvas) .romajin-player.romajin-player {
-    display: flex;
-    width: 100cqi;
-  }
-
-  .romajin-player > * {
-    pointer-events: auto;
-  }
-}
-
-.romajin-artwork {
-  background: #121212;
-
-  .romajin-player.romajin-player {
-    > *,
-    > input[type="range"] {
-      width: min(70cqi, 100cqh * 0.55);
-    }
-  }
-}
-
-/* Spotify's artist photo stays visible, with a compact player in the corner. */
-.romajin-hero {
-  background:
-    linear-gradient(to top, rgba(0, 0, 0, 0.75), transparent 60%),
-    linear-gradient(to right, rgba(0, 0, 0, 0.45), transparent 60%);
-
-  > div:first-child::before {
-    content: none;
-  }
-
-  .romajin-player.romajin-player {
-    align-items: flex-start;
-    justify-content: flex-end;
-    padding: 3em;
-
-    > *,
-    > input[type="range"] {
-      width: min(100%, 30em);
-    }
-
-    > img {
-      width: 12em;
-      margin-bottom: 1em;
-    }
-  }
-}
-
-/* Spotify's own track info, which appears when the mouse rests. */
-[data-romajin-cinema="hero"] [style*="--cinema-mode-bg-image"] > div:nth-child(n + 3),
-[data-romajin-player][data-romajin-cinema="canvas"] [style*="--cinema-mode-bg-color-from"] > div:nth-child(n + 3) {
-  visibility: hidden;
-}
-
-/* Spotify moves its info cards up to peek in from below. Keep them out of sight until scrolling. */
-[data-romajin-player][data-romajin-cinema] [data-romajin-cinema-view] [data-overlayscrollbars-viewport] > div:nth-child(2) > div {
-  transform: none !important;
-}
-
-/* Spotify animates a margin whenever its header comes or goes, which lays out all lyrics again
-   for every frame. */
-[data-romajin-player] [style*="--cinema-mode-bg-color-from"] > div {
-  transition: none;
-}
-
-/* The player sits where it does next to the lyrics, and Spotify's video takes the place of
-   the lyrics. The background goes behind the video, so it can't be part of the overlay. */
-.romajin-canvas > div:first-child::before {
-  content: none;
-}
-
-[data-romajin-cinema="canvas"] [style*="--cinema-mode-bg-color-from"] {
-  isolation: isolate;
-}
-
-[data-romajin-cinema="canvas"] [style*="--cinema-mode-bg-color-from"] > div:first-child {
-  background: #1c1c1e var(--romajin-backdrop, none) center / cover;
-}
-
-/* Narrower pages have no player, there the video stays centered. */
-[data-romajin-player][data-romajin-cinema="canvas"] [style*="--cinema-mode-bg-color-from"] > div:nth-child(2) {
-  box-sizing: border-box;
-  padding-inline-start: 45%;
-
-  > div {
-    --cinema-canvas-height: min(76vh, 80cqi);
-    border-radius: 16px;
-    box-shadow: 0 12px 48px rgba(0, 0, 0, 0.4);
-  }
-}
-
-/* Two columns; narrower pages keep the lyrics only. */
-@container romajin (min-width: 900px) {
   .romajin-player {
+    display: none;
+    grid-area: 1 / 1;
+    position: sticky;
+    top: 0;
+    box-sizing: border-box;
+    width: 45cqi;
+    height: 100cqh;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    /* Everything inside is in em, so the player grows with the page. */
+    font-size: clamp(16px, min(1.05cqi, 100cqh * 0.019), 28px);
+    font-family: var(--romajin-font);
+
+    > * {
+      box-sizing: border-box;
+      width: min(32cqi, 100cqh * 0.55);
+    }
+
+    img {
+      aspect-ratio: 1;
+      object-fit: cover;
+      border-radius: 0.625em;
+      box-shadow: 0 0.75em 3em rgba(0, 0, 0, 0.4);
+      margin-bottom: 1.25em;
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    button,
+    input {
+      font-size: inherit;
+    }
+
+    button {
+      width: 2em;
+      height: 2em;
+      padding: 0.25em;
+      border: 0;
+      border-radius: 0.5em;
+      background: none;
+      color: inherit;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+
+      &:hover { transform: scale(1.08); }
+      &:active { transform: scale(0.94); }
+      &:focus-visible { outline: 2px solid #fff; }
+
+      &.romajin-player-play {
+        width: 3em;
+        height: 3em;
+      }
+
+      &[aria-pressed] {
+        padding: 0.4375em;
+        opacity: 0.55;
+      }
+
+      &[aria-pressed="true"] {
+        opacity: 1;
+        background: rgba(255, 255, 255, 0.18);
+      }
+    }
+
+    input[type="range"] {
+      appearance: none;
+      width: 100%;
+      height: 1em;
+      margin: 0;
+      background: none;
+      overflow: hidden;
+      cursor: pointer;
+
+      &::-webkit-slider-thumb {
+        appearance: none;
+        width: 0.75em;
+        height: 0.75em;
+        border-radius: 50%;
+        background: #fff;
+        /* The track: a bar on both sides of the thumb, cut off by the slider. */
+        border-image: linear-gradient(to right, #fff 50%, rgba(255, 255, 255, 0.3) 0) 0 1 / calc(50% - 0.125em) 100vw / 0 100vw;
+      }
+
+      &:focus-visible { outline: 2px solid #fff; }
+    }
+
+    > input[type="range"] {
+      width: min(32cqi, 100cqh * 0.55);
+      margin-top: 0.75em;
+    }
+  }
+
+  .romajin-player-track {
     display: flex;
+    align-items: center;
+    gap: 0.5em;
+
+    > div {
+      flex: 1;
+      min-width: 0;
+    }
+
+    button {
+      flex: none;
+
+      &:disabled {
+        opacity: 0.25;
+        pointer-events: none;
+      }
+    }
   }
 
-  [data-romajin-page] > div:nth-child(2) {
-    width: 55%;
-    margin-inline-start: 45%;
+  .romajin-player-title,
+  .romajin-player-artist {
+    overflow: hidden;
+    font-size: 1.125em;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  [data-romajin-page] div[dir="auto"][data-romajin-state="future"]:not(:hover) {
-    opacity: calc(0.5 - var(--romajin-distance) * 0.08);
-  }
-
-  /* Sung lines disappear, scrolling brings them back. */
-  :root:not([data-romajin-scrolling]) [data-romajin-page] div[dir="auto"][data-romajin-state="past"]:not(:hover) {
-    opacity: 0;
-    filter: none;
-  }
-}
-
-@for $i from 1 through 5 {
-  [data-romajin-distance="#{$i}"] {
-    --romajin-distance: #{$i};
-  }
-}
-
-[style*="--lyrics-color-active"] div[dir="auto"][data-romajin-state] {
-  color: var(--lyrics-color-active);
-  transform-origin: left center;
-  /* Not the blur: animating it on many lines at once drops frames. */
-  transition: opacity 0.5s ease, transform 0.5s ease;
-
-  &:not([data-romajin-state="active"]) {
-    opacity: 0.4;
-    filter: blur(calc(var(--romajin-distance) * 0.025em));
-    transform: scale(0.96);
-  }
-
-  &:not([data-romajin-state="active"]):hover {
-    opacity: 0.8;
-    filter: none;
-    text-decoration: none;
-  }
-
-  /* Spotify remounts lines that change state, so these run as animations instead of transitions. */
-  &[data-romajin-state="active"] {
-    animation: romajin-enter 0.5s ease;
-  }
-
-  &[data-romajin-state="past"] {
-    animation: romajin-leave 0.5s ease;
-  }
-}
-
-[data-romajin-scrolling] [style*="--lyrics-color-active"] div[dir="auto"][data-romajin-state] {
-  filter: none;
-}
-
-/* Queue and device panels. Spotify paints them with these variables. */
-[data-romajin-sidebar] .Root__right-sidebar {
-  --background-base: transparent;
-  --background-highlight: rgba(255, 255, 255, 0.1);
-  --background-press: rgba(255, 255, 255, 0.06);
-  /* Menus and tooltips, which have to stay opaque. */
-  --background-elevated-base: #2c2c2e;
-  --background-elevated-highlight: #3a3a3c;
-  --background-elevated-press: #242426;
-  --background-tinted-base: rgba(255, 255, 255, 0.1);
-  --background-tinted-highlight: rgba(255, 255, 255, 0.14);
-  --background-tinted-press: rgba(255, 255, 255, 0.2);
-  --text-base: #fff;
-  --text-subdued: rgba(255, 255, 255, 0.6);
-  --text-bright-accent: #ff5a73;
-  --essential-base: #fff;
-  --essential-subdued: rgba(255, 255, 255, 0.6);
-  --essential-bright-accent: #ff5a73;
-  --encore-body-font-stack: var(--romajin-font);
-  --encore-title-font-stack: var(--romajin-font);
-
-  /* Spotify uses ::before. */
-  &::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: 14px;
-    background: #1c1c1e var(--romajin-backdrop, none) center / cover;
-    pointer-events: none;
-  }
-
-  aside {
-    background: none;
-  }
-
-  h1,
-  h2 {
-    font-size: 17px;
+  .romajin-player-title {
     font-weight: 700;
   }
 
-  img {
-    border-radius: 6px;
+  .romajin-player-artist {
+    font-weight: 500;
+    opacity: 0.65;
   }
-}
 
-@keyframes romajin-enter {
-  from { opacity: 0.4; transform: scale(0.96); }
-}
+  .romajin-player-times {
+    display: flex;
+    justify-content: space-between;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.65;
 
-@keyframes romajin-leave {
-  from { opacity: 1; transform: none; }
-}
+    /* Not on the row itself, whose width is in em. */
+    > span {
+      font-size: 0.75em;
 
-@media (prefers-reduced-motion: reduce) {
-  [style*="--lyrics-color-active"] div[dir="auto"][data-romajin-state] {
-    animation: none;
+      &::before {
+        content: attr(data-time);
+      }
+    }
+  }
+
+  .romajin-player-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-evenly;
+    margin-block: 0.75em;
+  }
+
+  .romajin-player-volume {
+    display: flex;
+    align-items: center;
+    gap: 0.625em;
+
+    svg {
+      flex: none;
+      width: 0.875em;
+      height: 0.875em;
+      opacity: 0.65;
+    }
+  }
+
+  /* Covers the fullscreen view, but stays below its header and lets it scroll. */
+  .romajin-cinema {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: grid;
+    container-type: size;
+    overflow: hidden;
+    pointer-events: none;
+
+    > div {
+      grid-area: 1 / 1;
+    }
+
+    /* Doubled to win over the two column layout, which Canvas mode uses as well. */
+    &:not(.romajin-canvas) .romajin-player.romajin-player {
+      display: flex;
+      width: 100cqi;
+    }
+
+    .romajin-player > * {
+      pointer-events: auto;
+    }
+  }
+
+  .romajin-artwork {
+    background: #121212;
+
+    .romajin-player.romajin-player {
+      > *,
+      > input[type="range"] {
+        width: min(70cqi, 100cqh * 0.55);
+      }
+    }
+  }
+
+  /* Spotify's artist photo stays visible, with a compact player in the corner. */
+  .romajin-hero {
+    background:
+      linear-gradient(to top, rgba(0, 0, 0, 0.75), transparent 60%),
+      linear-gradient(to right, rgba(0, 0, 0, 0.45), transparent 60%);
+
+    > div:first-child::before {
+      content: none;
+    }
+
+    .romajin-player.romajin-player {
+      align-items: flex-start;
+      justify-content: flex-end;
+      padding: 3em;
+
+      > *,
+      > input[type="range"] {
+        width: min(100%, 30em);
+      }
+
+      > img {
+        width: 12em;
+        margin-bottom: 1em;
+      }
+    }
+  }
+
+  /* Spotify's own track info, which appears when the mouse rests. */
+  [data-romajin-cinema="hero"] [style*="--cinema-mode-bg-image"] > div:nth-child(n + 3),
+  [data-romajin-player][data-romajin-cinema="canvas"] [style*="--cinema-mode-bg-color-from"] > div:nth-child(n + 3) {
+    visibility: hidden;
+  }
+
+  /* Spotify moves its info cards up to peek in from below. Keep them out of sight until scrolling. */
+  [data-romajin-player][data-romajin-cinema] [data-romajin-cinema-view] [data-overlayscrollbars-viewport] > div:nth-child(2) > div {
+    transform: none !important;
+  }
+
+  /* Spotify animates a margin whenever its header comes or goes, which lays out all lyrics again
+     for every frame. */
+  [data-romajin-player] [style*="--cinema-mode-bg-color-from"] > div {
     transition: none;
+  }
+
+  /* The player sits where it does next to the lyrics, and Spotify's video takes the place of
+     the lyrics. The background goes behind the video, so it can't be part of the overlay. */
+  .romajin-canvas > div:first-child::before {
+    content: none;
+  }
+
+  [data-romajin-cinema="canvas"] [style*="--cinema-mode-bg-color-from"] {
+    isolation: isolate;
+  }
+
+  [data-romajin-cinema="canvas"] [style*="--cinema-mode-bg-color-from"] > div:first-child {
+    background: #1c1c1e var(--romajin-backdrop, none) center / cover;
+  }
+
+  /* Narrower pages have no player, there the video stays centered. */
+  [data-romajin-player][data-romajin-cinema="canvas"] [style*="--cinema-mode-bg-color-from"] > div:nth-child(2) {
+    box-sizing: border-box;
+    padding-inline-start: 45%;
+
+    > div {
+      --cinema-canvas-height: min(76vh, 80cqi);
+      border-radius: 16px;
+      box-shadow: 0 12px 48px rgba(0, 0, 0, 0.4);
+    }
+  }
+
+  /* Two columns; narrower pages keep the lyrics only. */
+  @container romajin (min-width: 900px) {
+    .romajin-player {
+      display: flex;
+    }
+
+    [data-romajin-page] > div:nth-child(2) {
+      width: 55%;
+      margin-inline-start: 45%;
+    }
+
+    [data-romajin-page] div[dir="auto"][data-romajin-state="future"]:not(:hover) {
+      opacity: calc(0.5 - var(--romajin-distance) * 0.08);
+    }
+
+    /* Sung lines disappear, scrolling brings them back. */
+    :root:not([data-romajin-scrolling], [data-romajin-keep-sung]) [data-romajin-page] div[dir="auto"][data-romajin-state="past"]:not(:hover) {
+      opacity: 0;
+      filter: none;
+    }
+  }
+
+  @for $i from 1 through 5 {
+    [data-romajin-distance="#{$i}"] {
+      --romajin-distance: #{$i};
+    }
+  }
+
+  [style*="--lyrics-color-active"] div[dir="auto"][data-romajin-state] {
+    color: var(--lyrics-color-active);
+    transform-origin: left center;
+    /* Not the blur: animating it on many lines at once drops frames. */
+    transition: opacity 0.5s ease, transform 0.5s ease;
+
+    &:not([data-romajin-state="active"]) {
+      opacity: 0.4;
+      filter: blur(calc(var(--romajin-distance) * 0.025em));
+      transform: scale(0.96);
+    }
+
+    &:not([data-romajin-state="active"]):hover {
+      opacity: 0.8;
+      filter: none;
+      text-decoration: none;
+    }
+
+    /* Spotify remounts lines that change state, so these run as animations instead of transitions. */
+    &[data-romajin-state="active"] {
+      animation: romajin-enter 0.5s ease;
+    }
+
+    &[data-romajin-state="past"] {
+      animation: romajin-leave 0.5s ease;
+    }
+  }
+
+  :is([data-romajin-scrolling], [data-romajin-sharp]) [style*="--lyrics-color-active"] div[dir="auto"][data-romajin-state] {
+    filter: none;
+  }
+
+  /* Queue and device panels. Spotify paints them with these variables. */
+  [data-romajin-sidebar] .Root__right-sidebar {
+    --background-base: transparent;
+    --background-highlight: rgba(255, 255, 255, 0.1);
+    --background-press: rgba(255, 255, 255, 0.06);
+    /* Menus and tooltips, which have to stay opaque. */
+    --background-elevated-base: #2c2c2e;
+    --background-elevated-highlight: #3a3a3c;
+    --background-elevated-press: #242426;
+    --background-tinted-base: rgba(255, 255, 255, 0.1);
+    --background-tinted-highlight: rgba(255, 255, 255, 0.14);
+    --background-tinted-press: rgba(255, 255, 255, 0.2);
+    --text-base: #fff;
+    --text-subdued: rgba(255, 255, 255, 0.6);
+    --text-bright-accent: #ff5a73;
+    --essential-base: #fff;
+    --essential-subdued: rgba(255, 255, 255, 0.6);
+    --essential-bright-accent: #ff5a73;
+    --encore-body-font-stack: var(--romajin-font);
+    --encore-title-font-stack: var(--romajin-font);
+
+    /* Spotify uses ::before. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: 14px;
+      background: #1c1c1e var(--romajin-backdrop, none) center / cover;
+      pointer-events: none;
+    }
+
+    aside {
+      background: none;
+    }
+
+    h1,
+    h2 {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    img {
+      border-radius: 6px;
+    }
+  }
+
+  @keyframes romajin-enter {
+    from { opacity: 0.4; transform: scale(0.96); }
+  }
+
+  @keyframes romajin-leave {
+    from { opacity: 1; transform: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [style*="--lyrics-color-active"] div[dir="auto"][data-romajin-state] {
+      animation: none;
+      transition: none;
+    }
   }
 }

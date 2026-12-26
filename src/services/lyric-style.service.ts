@@ -1,9 +1,11 @@
 import { NATIVE_BUTTONS, PlayerPanel, getNativeButton } from '@/components/PlayerPanel';
+import { settingService } from './setting.service';
 import { LYRICS_SELECTOR, isOutsidePlayer, observeLyrics } from '@/utils';
 
 const SCROLL_IDLE_MS = 2500;
 const BACKDROP_SIZE = 128;
 const CINEMA_MODES = ['artwork', 'hero', 'canvas'];
+const SCROLL_KEYS = ['PageUp', 'PageDown', 'Home', 'End'];
 
 /**
   * Blurs the cover once into a small image, which is cheaper to draw than a CSS filter over the
@@ -24,6 +26,27 @@ async function createBackdrop(url: string) {
   return canvas.toDataURL();
 }
 
+/** Set by spicetify-creator, from nameId in settings.json. */
+const STYLE_ID = 'romajin';
+const STYLE_CONDITIONS = { app: 'min-width', lyrics: 'min-height' };
+const styleRules = new Map<string, { media: MediaList, original: string }[]>();
+
+/** Turns the part of the stylesheet off that is wrapped in an always true media query, see app.scss. */
+function setStyleActive(name: keyof typeof STYLE_CONDITIONS, active: boolean) {
+  if (!styleRules.has(name)) {
+    const sheet = (document.getElementById(STYLE_ID) as HTMLStyleElement | null)?.sheet;
+    // Sass merges nested media queries into "(min-width: 0) and ...", so there are several.
+    const condition = new RegExp(`^\\(${STYLE_CONDITIONS[name]}: *0(px)?\\)`);
+    styleRules.set(name, [...sheet?.cssRules ?? []]
+      .filter((rule): rule is CSSMediaRule => rule instanceof CSSMediaRule && condition.test(rule.media.mediaText))
+      .map(({ media }) => ({ media, original: media.mediaText })));
+  }
+  styleRules.get(name)!.forEach(({ media, original }) => {
+    const text = active ? original : 'not all';
+    if (media.mediaText !== text) media.mediaText = text;
+  });
+}
+
 /** Exposes playback state to romajin.extension.scss, which does the Apple Music look. */
 export class LyricStyleService {
   private cover = '';
@@ -32,6 +55,9 @@ export class LyricStyleService {
   /** Classes and states of the lines after the last run of markLines(). */
   private readonly lineKeys = new WeakMap<Element, string>();
   private panel!: PlayerPanel;
+  private enabled = true;
+  /** Set when Spotify's page isn't what this expects. Its own look stays until the next start. */
+  private broken = false;
   /** Laid over the cover, artist photo and Canvas modes of Spotify's fullscreen view. */
   private readonly cinemaPage = document.createElement('div');
 
@@ -45,11 +71,19 @@ export class LyricStyleService {
 
     // Unblur everything while the user is browsing the lyrics.
     let timer: ReturnType<typeof setTimeout>;
-    document.addEventListener('wheel', () => {
+    const showAll = () => {
       root.toggleAttribute('data-romajin-scrolling', true);
       clearTimeout(timer);
       timer = setTimeout(() => root.removeAttribute('data-romajin-scrolling'), SCROLL_IDLE_MS);
+    };
+    // Not 'scroll', which also fires when Spotify follows the song.
+    document.addEventListener('wheel', ({ target }) => {
+      if (target instanceof Element && target.closest(LYRICS_SELECTOR)) showAll();
     }, { passive: true });
+    document.addEventListener('keydown', ({ key, target }) => {
+      const isTyping = target instanceof Element && target.matches('input, textarea, select, [contenteditable="true"]');
+      if (SCROLL_KEYS.includes(key) && !isTyping && root.hasAttribute('data-romajin-lyrics')) showAll();
+    });
 
     // Below the fold are Spotify's info cards. Scroll the page away like the view it covers.
     document.addEventListener('scroll', ({ target }) => {
@@ -59,22 +93,48 @@ export class LyricStyleService {
     }, { capture: true, passive: true });
 
     let frame = 0;
-    const update = () => {
+    const update = () => this.guard(() => {
       frame = 0;
       this.updateCover();
       // Not both: while Spotify animates between modes, they would keep taking the panel from each other.
       if (!this.updateCinemaPage()) this.mountPanel();
       // The queue and device panels. The sidebar has others, which keep Spotify's look.
       root.toggleAttribute('data-romajin-sidebar', NATIVE_BUTTONS.some(({ key }) => getNativeButton(key)?.dataset.active === 'true'));
+    });
+    const applySettings = () => {
+      const { app, lyrics, hideSung, blur } = settingService.getStyleSetting();
+      this.enabled = lyrics && !this.broken;
+      setStyleActive('app', app);
+      setStyleActive('lyrics', this.enabled);
+      root.toggleAttribute('data-romajin-keep-sung', !hideSung);
+      root.toggleAttribute('data-romajin-sharp', !blur);
+      update();
     };
+    window.addEventListener('romajin:settings', applySettings);
     Spicetify.Player.addEventListener('songchange', update);
     new MutationObserver((records) => {
       if (!frame && records.some(isOutsidePlayer)) frame = requestAnimationFrame(update);
     }).observe(document.body, { childList: true, subtree: true, attributeFilter: ['aria-checked', 'data-active'] });
     // Right away, so that remounted lines don't flicker. The rest can wait for the next frame.
-    observeLyrics(() => this.markLines());
-    update();
-    this.markLines();
+    observeLyrics(() => this.guard(() => this.markLines()));
+    applySettings();
+    this.guard(() => this.markLines());
+  }
+
+  /** Goes back to Spotify's own look after an error, instead of leaving a page half changed. */
+  private guard(task: () => void) {
+    if (this.broken) return;
+    try {
+      task();
+    } catch (e) {
+      console.error('[romajin]', e);
+      this.broken = true;
+      this.enabled = false;
+      setStyleActive('lyrics', false);
+      this.panel.element.remove();
+      this.cinemaPage.remove();
+      ['data-romajin-player', 'data-romajin-cinema', 'data-romajin-sidebar'].forEach((name) => document.documentElement.removeAttribute(name));
+    }
   }
 
   /**
@@ -114,6 +174,11 @@ export class LyricStyleService {
     pages.forEach((page) => { page.dataset.romajinPage = '' });
     document.documentElement.toggleAttribute('data-romajin-lyrics', pages.length > 0);
 
+    if (!this.enabled) {
+      this.panel.element.remove();
+      return;
+    }
+
     // Always the same page if there are several, so that they don't take the panel from each other.
     const page = pages[pages.length - 1];
     if (!page || page.contains(this.panel.element)) return;
@@ -129,7 +194,7 @@ export class LyricStyleService {
   private updateCinemaPage(): boolean {
     const cinema = document.querySelector('.over-cinema-scroll')?.parentElement;
     const mode = cinema?.querySelector<HTMLButtonElement>('button[role="radio"][aria-checked="true"]')?.value;
-    if (!cinema || !mode || !CINEMA_MODES.includes(mode)) {
+    if (!this.enabled || !cinema || !mode || !CINEMA_MODES.includes(mode)) {
       this.cinemaPage.remove();
       document.documentElement.removeAttribute('data-romajin-cinema');
       return false;

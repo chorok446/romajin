@@ -1,11 +1,13 @@
 import { getDefaultTargetLanguage } from "@/utils";
 import { LANGUAGES } from "@/constants/LANGUAGES";
 import { KuroshiroMode, KuroshiroSettingModel, KuroshiroTo } from "@/models/KuroshiroSettingModel";
+import { StyleSettingModel } from "@/models/StyleSettingModel";
 import { TranslateSettingModel } from "@/models/TranslateSettingModel"
 
 export class SettingService {
   private readonly translatorSettingKey: string = "romajin:translator"
   private readonly kuroshiroSettingKey: string = "romajin:kuroshiro"
+  private readonly styleSettingKey: string = "romajin:style"
 
   public getTranslatorSetting(): TranslateSettingModel {
     const { active, targetLanguage } = this.read<TranslateSettingModel>(this.translatorSettingKey);
@@ -29,6 +31,16 @@ export class SettingService {
 
   public setKuroshiroSetting(changes: Partial<KuroshiroSettingModel>) {
     this.write(this.kuroshiroSettingKey, changes)
+  }
+
+  public getStyleSetting(): StyleSettingModel {
+    const stored = this.read<StyleSettingModel>(this.styleSettingKey);
+    const isOn = (key: keyof StyleSettingModel) => stored[key] !== false;
+    return { app: isOn('app'), lyrics: isOn('lyrics'), hideSung: isOn('hideSung'), blur: isOn('blur') }
+  }
+
+  public setStyleSetting(changes: Partial<StyleSettingModel>) {
+    this.write(this.styleSettingKey, changes)
   }
 
   /** The stored values, which can be missing or invalid. */

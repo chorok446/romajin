@@ -72,7 +72,7 @@ PowerShell이나 터미널을 새로 열고 `spicetify restore`를 실행하세�
 - 홈은 큰 커버로, 검색은 사진 타일로 보여주고 재생바는 화면 위에 띄웁니다
 - 앱 전체의 색상, 글꼴, 모서리, 움직임을 바꿉니다
 
-화면 스타일만 따로 끌 수는 없으며, Marketplace의 색상 테마보다 우선 적용됩니다.
+설정에서 앱 전체와 가사 화면의 스타일을 각각 끌 수 있습니다. 켜져 있으면 Marketplace의 색상 테마보다 우선 적용됩니다.
 
 ![아티스트 사진 모드](docs/screenshots/artist.jpg)
 ![앨범 페이지](docs/screenshots/album.jpg)
@@ -87,6 +87,10 @@ PowerShell이나 터미널을 새로 열고 `spicetify restore`를 실행하세�
 | 번역할 언어 | 기본값은 Spotify 언어입니다 |
 | 표기 문자 | 히라가나, 가타카나, 로마자 중에서 고릅니다 |
 | 표시 방식 | 발음을 한자 위에 표시할지, 가사 아래에 표시할지 고릅니다 |
+| Apple Music 스타일 | 앱의 색상, 홈, 검색, 재생바를 바꿉니다 |
+| 가사 화면 | 가사 옆에 플레이어를 보여주고 지금 부르는 줄을 강조합니다 |
+| 지난 가사 숨기기 | 지나간 줄을 숨깁니다. 스크롤하면 다시 보입니다 |
+| 다른 줄 흐리게 | 지금 부르는 줄에서 멀수록 흐리게 표시합니다 |
 
 번역을 켜면 가사가 Google 번역으로 전송됩니다. 발음 사전은 jsDelivr에서 받아옵니다.
 
@@ -100,6 +104,7 @@ PowerShell이나 터미널을 새로 열고 `spicetify restore`를 실행하세�
 npm install
 npm run typecheck    # 타입 검사
 npm run build        # romajin.js 빌드
+npm test             # 빌드한 romajin.js 테스트
 npm run build-local  # Spicetify의 Extensions 폴더에 빌드
 ```
 

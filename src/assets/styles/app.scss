@@ -2,444 +2,451 @@
 
 /* No `:has()` in the stylesheets: together they made Spotify restyle its long lists four times slower. */
 
-/* `html:root` wins over Spicetify's own color file, which is loaded later. */
-html:root {
+/* Used by the settings as well, so these stay when the look is turned off. */
+:root {
   --romajin-accent: #fa2d48;
   --romajin-ease: cubic-bezier(0.32, 0.72, 0, 1);
-
-  --spice-main: #1c1c1e;
-  --spice-main-elevated: #2c2c2e;
-  --spice-highlight: #2c2c2e;
-  --spice-highlight-elevated: #3a3a3c;
-  --spice-card: #2c2c2e;
-  --spice-player: #1c1c1e;
-  /* The window behind the panels: the same as the page, so that the page has no box around it. */
-  --spice-sidebar: #1c1c1e;
-  --spice-tab-active: #3a3a3c;
-  --spice-subtext: #a1a1a6;
-  --spice-button: var(--romajin-accent);
-  --spice-button-active: var(--romajin-accent);
-
-  --spice-rgb-main: 28, 28, 30;
-  --spice-rgb-main-elevated: 44, 44, 46;
-  --spice-rgb-highlight: 44, 44, 46;
-  --spice-rgb-highlight-elevated: 58, 58, 60;
-  --spice-rgb-card: 44, 44, 46;
-  --spice-rgb-player: 28, 28, 30;
-  --spice-rgb-sidebar: 28, 28, 30;
-  --spice-rgb-tab-active: 58, 58, 60;
-  --spice-rgb-subtext: 161, 161, 166;
-  --spice-rgb-button: 250, 45, 72;
-  --spice-rgb-button-active: 250, 45, 72;
 }
 
-html,
-html .encore-dark-theme {
-  --encore-body-font-stack: var(--romajin-font);
-  --encore-title-font-stack: var(--romajin-font);
-  --encore-variable-font-stack: var(--romajin-font);
-}
+/* Always true. setStyleActive() turns the look off by changing this condition, which unlike a class
+   on the root doesn't affect which rules win over Spotify's. */
+@media (min-width: 0) {
+  /* `html:root` wins over Spicetify's own color file, which is loaded later. */
+  html:root {
+    --spice-main: #1c1c1e;
+    --spice-main-elevated: #2c2c2e;
+    --spice-highlight: #2c2c2e;
+    --spice-highlight-elevated: #3a3a3c;
+    --spice-card: #2c2c2e;
+    --spice-player: #1c1c1e;
+    /* The window behind the panels: the same as the page, so that the page has no box around it. */
+    --spice-sidebar: #1c1c1e;
+    --spice-tab-active: #3a3a3c;
+    --spice-subtext: #a1a1a6;
+    --spice-button: var(--romajin-accent);
+    --spice-button-active: var(--romajin-accent);
 
-/* Text and icons in the accent color, lighter to be readable at small sizes. */
-html:root,
-html .encore-dark-theme {
-  --text-bright-accent: #ff5a73;
-  --essential-bright-accent: #ff5a73;
-}
-
-/* Accent buttons: Spotify hardcodes green hover shades and dark labels. */
-html .encore-bright-accent-set.encore-bright-accent-set {
-  --background-highlight: #ff4a62;
-  --background-press: #d3243b;
-  --background-elevated-base: var(--romajin-accent);
-  --background-elevated-highlight: #ff4a62;
-  --background-elevated-press: #d3243b;
-  --text-base: #fff;
-  --text-subdued: #fff;
-  --essential-base: #fff;
-  --essential-subdued: #fff;
-}
-
-/* Not the header of a page: round artist pictures can't be told apart there. */
-.main-cardImage-image:not(.main-cardImage-circular, .main-cardImage-circular *),
-.main-cardImage-imageWrapper:not(.main-cardImage-circular, .main-cardImage-circular *),
-.view-homeShortcutsGrid-shortcut {
-  border-radius: 10px;
-}
-
-/* Albums and playlists only: other headers can have round pictures. */
-button.main-entityHeader-imageContainer,
-[data-testid="playlist-image"].profile-editImage-imageContainer {
-  &,
-  .main-entityHeader-image {
-    border-radius: 12px;
-  }
-}
-
-.main-entityHeader-image {
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
-}
-
-.main-entityHeader-title h1 {
-  letter-spacing: -0.03em;
-}
-
-/* The gradient below the header starts at 70% of the header's color, so end there as well.
-   On artist pages the first child is the text, hence :empty. */
-.main-entityHeader-container > div:first-child:empty {
-  mask-image: linear-gradient(#000, rgba(0, 0, 0, 0.7));
-}
-
-.Root__nav-bar,
-.Root__nav-bar > *,
-.Root__nav-bar nav,
-.Root__main-view,
-.main-view-container,
-.Root__right-sidebar > *,
-.Root__right-sidebar aside {
-  border-radius: 14px;
-}
-
-.main-trackList-trackListRow {
-  border-radius: 10px;
-  box-shadow: 0 0.5px 0 rgba(255, 255, 255, 0.08);
-}
-
-.main-trackList-rowImage {
-  border-radius: 6px;
-}
-
-/* The library floats as a panel on the page. */
-.Root__nav-bar.Root__nav-bar {
-  --background-base: #262628;
-  background: #262628;
-}
-
-/* The playback bar floats over the page, which scrolls below it. */
-.Root__main-view {
-  grid-row-end: now-playing-bar-end;
-  /* Down to the edge of the window, which has a padding of 8px. */
-  margin-bottom: -8px;
-  border-end-start-radius: 0;
-  border-end-end-radius: 0;
-}
-
-.Root__now-playing-bar.Root__now-playing-bar {
-  background: none;
-  pointer-events: none;
-}
-
-.main-nowPlayingBar-container.main-nowPlayingBar-container {
-  max-width: 1200px;
-  margin-inline: auto;
-  background: none;
-  pointer-events: auto;
-  /* Room for the shadow below it. */
-  translate: 0 -8px;
-}
-
-.main-nowPlayingBar-nowPlayingBar {
-  box-sizing: border-box;
-  padding-inline: 4px 16px;
-  border-radius: 20px;
-  background: rgba(50, 50, 52, 0.72);
-  backdrop-filter: blur(30px) saturate(1.8);
-  box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 4px 16px rgba(0, 0, 0, 0.4);
-}
-
-/* On the page itself, because everything around it is only as tall as the window. */
-.main-view-container__scroll-node-child > main > :last-child {
-  padding-bottom: 112px;
-}
-
-/* No page below the bar on lyrics pages without the player, whose lines are centered. */
-[data-romajin-lyrics] .Root__main-view {
-  grid-row-end: main-view-end;
-  margin-bottom: 0;
-
-  border-radius: 14px;
-
-  .main-view-container__scroll-node-child > main > :last-child {
-    padding-bottom: 0;
-  }
-}
-
-[data-romajin-lyrics]:not([data-romajin-player]) .Root__main-view {
-  margin-bottom: 8px;
-}
-
-/* Keep the side panels clear of the bar, which the lyrics page hides. */
-@media (max-width: 1599px) {
-  :root:not([data-romajin-player]) :is(.Root__nav-bar, .Root__right-sidebar) {
-    margin-bottom: 8px;
-  }
-}
-
-/* With enough room the side panels reach the bottom, and the bar stays between them. */
-@media (min-width: 1600px) {
-  .Root__nav-bar,
-  .Root__right-sidebar {
-    grid-row-end: now-playing-bar-end;
+    --spice-rgb-main: 28, 28, 30;
+    --spice-rgb-main-elevated: 44, 44, 46;
+    --spice-rgb-highlight: 44, 44, 46;
+    --spice-rgb-highlight-elevated: 58, 58, 60;
+    --spice-rgb-card: 44, 44, 46;
+    --spice-rgb-player: 28, 28, 30;
+    --spice-rgb-sidebar: 28, 28, 30;
+    --spice-rgb-tab-active: 58, 58, 60;
+    --spice-rgb-subtext: 161, 161, 166;
+    --spice-rgb-button: 250, 45, 72;
+    --spice-rgb-button-active: 250, 45, 72;
   }
 
-  .Root__now-playing-bar {
-    grid-column: main-view;
-  }
-}
-
-/* Home */
-
-/* The color of the last hovered item, behind the top of the page. */
-.main-view-container__scroll-node-child main > div > div:first-child:empty {
-  display: none;
-}
-
-.main-home-content.main-home-content {
-  --regular-shelf-max-count: 8;
-  --shelf-gap-vertical: 32px;
-}
-
-/* Spotify's greeting, which it only has as a label. */
-.view-homeShortcutsGrid-shortcuts {
-  flex-direction: column;
-
-  &::before {
-    content: attr(aria-label);
-    margin-block: 4px 16px;
-    color: #fff;
-    font: 700 34px / 1.2 var(--romajin-font);
-    letter-spacing: -0.02em;
-  }
-}
-
-/* Shortcuts: covers with a caption, like Top Picks. */
-.view-homeShortcutsGrid-shortcuts .view-homeShortcutsGrid-grid.view-homeShortcutsGrid-grid {
-  --columns: 4;
-  --caption: 56px;
-  gap: 16px;
-  grid-template: none / repeat(var(--columns), minmax(0, 1fr));
-  /* The shortcuts don't grow with their content. */
-  grid-auto-rows: calc((100cqi - (var(--columns) - 1) * 16px) / var(--columns) + var(--caption));
-
-  @container (width >= 1000px) {
-    --columns: 8;
-  }
-}
-
-.view-homeShortcutsGrid-shortcut.view-homeShortcutsGrid-shortcut {
-  height: 100%;
-  background: #2c2c2e;
-
-  .view-homeShortcutsGrid-draggable {
-    flex-direction: column;
-    height: 100%;
+  html,
+  html .encore-dark-theme {
+    --encore-body-font-stack: var(--romajin-font);
+    --encore-title-font-stack: var(--romajin-font);
+    --encore-variable-font-stack: var(--romajin-font);
   }
 
-  .view-homeShortcutsGrid-imageHolder,
-  .view-homeShortcutsGrid-imageContainer {
-    width: 100%;
-    min-width: 0;
-    min-height: 0;
-    aspect-ratio: 1;
+  /* Text and icons in the accent color, lighter to be readable at small sizes. */
+  html:root,
+  html .encore-dark-theme {
+    --text-bright-accent: #ff5a73;
+    --essential-bright-accent: #ff5a73;
   }
 
-  .view-homeShortcutsGrid-imageWrapper,
-  .view-homeShortcutsGrid-image {
-    width: 100%;
-    height: 100%;
-    border-radius: 0;
-    box-shadow: none;
-  }
-
-  .view-homeShortcutsGrid-main .view-homeShortcutsGrid-content {
-    margin: 0;
-    padding: 0 12px;
-  }
-
-  .view-homeShortcutsGrid-name {
-    font-size: 13px;
-    font-weight: 600;
-  }
-
-  .view-homeShortcutsGrid-main .view-homeShortcutsGrid-trailingOverlay {
-    z-index: 3;
-    width: auto;
-    inset: auto 10px calc(var(--caption) + 10px) auto;
-  }
-}
-
-/* Spotify's fades are for its own, darker page. */
-[data-shelf="carousel"] .search-searchCategory-contentArea {
-  --carousel-start-chevron-gradient: var(--spice-main);
-  --carousel-end-chevron-gradient: var(--spice-main);
-}
-
-/* The bar behind the filters, once the page is scrolled. */
-[data-testid="home-ads-container"] ~ div > div:first-child:empty {
-  /* No blur: it puts every cover that scrolls below into a layer of its own. */
-  background: rgba(28, 28, 30, 0.96);
-
-  &::after {
-    content: none;
-  }
-}
-
-/* Shelves: the title is a link with a chevron. Its "Show all" twin is the one for the keyboard. */
-[data-shelf] > div:first-child > [data-encore-id="listRow"] {
-  h2 a::after {
-    content: "";
-    display: inline-block;
-    width: 0.42em;
-    height: 0.42em;
-    margin-inline-start: 0.35em;
-    border: solid var(--spice-subtext);
-    border-width: 0.12em 0.12em 0 0;
-    rotate: 45deg;
-    translate: 0 -0.12em;
-  }
-
-  h2 a:hover {
-    text-decoration: none;
-  }
-
-  div + div > a:not(:focus-visible) {
-    opacity: 0;
-    pointer-events: none;
-  }
-}
-
-/* Covers dim instead of lighting up a box around them. */
-.main-card-cardContainer.main-card-cardContainer::after {
-  background: none;
-}
-
-.main-cardImage-imageWrapper.main-cardImage-imageWrapper {
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
-}
-
-.main-cardImage-image,
-.view-homeShortcutsGrid-image {
-  transition: filter 0.25s ease;
-}
-
-.main-card-cardContainer:hover .main-cardImage-image,
-.view-homeShortcutsGrid-shortcut:hover .view-homeShortcutsGrid-image {
-  filter: brightness(0.75);
-}
-
-/* Search categories: the picture fills the tile and fades into its color below the title. */
-.main-gridContainer-gridContainer a > div[style*="background-color"] {
-  border-radius: 12px;
-
-  > img {
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    border-radius: 0;
-    box-shadow: none;
-    transform: none;
-    object-position: center 30%;
-    mask-image: linear-gradient(#000 35%, transparent 90%);
-  }
-
-  > [data-encore-id="text"] {
-    inset: auto 0 0;
-    padding: 0 16px 12px;
-    font-size: 17px;
-  }
-}
-
-/* Play buttons on covers are gray. Those of pages keep the accent color. */
-.main-card-PlayButtonContainer,
-.view-homeShortcutsGrid-PlayButtonContainer {
-  .encore-bright-accent-set.encore-bright-accent-set {
-    /* No blur: every button would become a layer, even while it is hidden. */
-    --background-base: rgba(60, 60, 62, 0.85);
-    --background-highlight: var(--romajin-accent);
+  /* Accent buttons: Spotify hardcodes green hover shades and dark labels. */
+  html .encore-bright-accent-set.encore-bright-accent-set {
+    --background-highlight: #ff4a62;
     --background-press: #d3243b;
+    --background-elevated-base: var(--romajin-accent);
+    --background-elevated-highlight: #ff4a62;
+    --background-elevated-press: #d3243b;
+    --text-base: #fff;
+    --text-subdued: #fff;
+    --essential-base: #fff;
+    --essential-subdued: #fff;
   }
 
-  button {
-    box-shadow: none;
-    border-radius: 50%;
+  /* Not the header of a page: round artist pictures can't be told apart there. */
+  .main-cardImage-image:not(.main-cardImage-circular, .main-cardImage-circular *),
+  .main-cardImage-imageWrapper:not(.main-cardImage-circular, .main-cardImage-circular *),
+  .view-homeShortcutsGrid-shortcut {
+    border-radius: 10px;
   }
-}
 
-.main-nowPlayingWidget-nowPlaying img {
-  border-radius: 10px;
-}
-
-[data-encore-id="verifiedBadge"] {
-  fill: var(--romajin-accent);
-}
-
-/* The check of saved tracks is a hole in the icon. */
-button[aria-checked="true"]:not([role]) svg {
-  background: radial-gradient(circle, #fff 45%, transparent 46%);
-}
-
-.spicetify-popup-container {
-  border-radius: 16px;
-}
-
-/* Submenus sit in a popover of their own, which gets the look instead. */
-[data-tippy-root] [role="menu"]:not([data-encore-id="popover"] *),
-[data-tippy-root] [data-encore-id="popover"] {
-  border-radius: 12px;
-  background: rgba(44, 44, 46, 0.82);
-  backdrop-filter: blur(30px) saturate(1.8);
-  box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 12px 40px rgba(0, 0, 0, 0.5);
-}
-
-/* `scale` is separate from `transform`, which Spotify uses for positioning. */
-@media (prefers-reduced-motion: no-preference) {
-  .main-card-cardContainer {
-    transition: scale 0.35s var(--romajin-ease), background-color 0.35s var(--romajin-ease);
-
-    &:active {
-      scale: 0.97;
+  /* Albums and playlists only: other headers can have round pictures. */
+  button.main-entityHeader-imageContainer,
+  [data-testid="playlist-image"].profile-editImage-imageContainer {
+    &,
+    .main-entityHeader-image {
+      border-radius: 12px;
     }
   }
 
-  .main-card-imageContainer {
-    transition: scale 0.45s var(--romajin-ease);
+  .main-entityHeader-image {
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
   }
 
-  .main-card-cardContainer:hover .main-card-imageContainer {
-    scale: 1.025;
+  .main-entityHeader-title h1 {
+    letter-spacing: -0.03em;
   }
 
-  [data-encore-id^="button"] {
-    transition: scale 0.25s var(--romajin-ease), background-color 0.25s ease, color 0.25s ease, opacity 0.25s ease;
+  /* The gradient below the header starts at 70% of the header's color, so end there as well.
+     On artist pages the first child is the text, hence :empty. */
+  .main-entityHeader-container > div:first-child:empty {
+    mask-image: linear-gradient(#000, rgba(0, 0, 0, 0.7));
+  }
 
-    &:active {
-      scale: 0.94;
-    }
+  .Root__nav-bar,
+  .Root__nav-bar > *,
+  .Root__nav-bar nav,
+  .Root__main-view,
+  .main-view-container,
+  .Root__right-sidebar > *,
+  .Root__right-sidebar aside {
+    border-radius: 14px;
   }
 
   .main-trackList-trackListRow {
-    transition: background-color 0.2s ease;
+    border-radius: 10px;
+    box-shadow: 0 0.5px 0 rgba(255, 255, 255, 0.08);
   }
 
+  .main-trackList-rowImage {
+    border-radius: 6px;
+  }
+
+  /* The library floats as a panel on the page. */
+  .Root__nav-bar.Root__nav-bar {
+    --background-base: #262628;
+    background: #262628;
+  }
+
+  /* The playback bar floats over the page, which scrolls below it. */
+  .Root__main-view {
+    grid-row-end: now-playing-bar-end;
+    /* Down to the edge of the window, which has a padding of 8px. */
+    margin-bottom: -8px;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  .Root__now-playing-bar.Root__now-playing-bar {
+    background: none;
+    pointer-events: none;
+  }
+
+  .main-nowPlayingBar-container.main-nowPlayingBar-container {
+    max-width: 1200px;
+    margin-inline: auto;
+    background: none;
+    pointer-events: auto;
+    /* Room for the shadow below it. */
+    translate: 0 -8px;
+  }
+
+  .main-nowPlayingBar-nowPlayingBar {
+    box-sizing: border-box;
+    padding-inline: 4px 16px;
+    border-radius: 20px;
+    background: rgba(50, 50, 52, 0.72);
+    backdrop-filter: blur(30px) saturate(1.8);
+    box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 4px 16px rgba(0, 0, 0, 0.4);
+  }
+
+  /* On the page itself, because everything around it is only as tall as the window. */
+  .main-view-container__scroll-node-child > main > :last-child {
+    padding-bottom: 112px;
+  }
+
+  /* No page below the bar on lyrics pages without the player, whose lines are centered. */
+  [data-romajin-lyrics] .Root__main-view {
+    grid-row-end: main-view-end;
+    margin-bottom: 0;
+
+    border-radius: 14px;
+
+    .main-view-container__scroll-node-child > main > :last-child {
+      padding-bottom: 0;
+    }
+  }
+
+  [data-romajin-lyrics]:not([data-romajin-player]) .Root__main-view {
+    margin-bottom: 8px;
+  }
+
+  /* Keep the side panels clear of the bar, which the lyrics page hides. */
+  @media (max-width: 1599px) {
+    :root:not([data-romajin-player]) :is(.Root__nav-bar, .Root__right-sidebar) {
+      margin-bottom: 8px;
+    }
+  }
+
+  /* With enough room the side panels reach the bottom, and the bar stays between them. */
+  @media (min-width: 1600px) {
+    .Root__nav-bar,
+    .Root__right-sidebar {
+      grid-row-end: now-playing-bar-end;
+    }
+
+    .Root__now-playing-bar {
+      grid-column: main-view;
+    }
+  }
+
+  /* Home */
+
+  /* The color of the last hovered item, behind the top of the page. */
+  .main-view-container__scroll-node-child main > div > div:first-child:empty {
+    display: none;
+  }
+
+  .main-home-content.main-home-content {
+    --regular-shelf-max-count: 8;
+    --shelf-gap-vertical: 32px;
+  }
+
+  /* Spotify's greeting, which it only has as a label. */
+  .view-homeShortcutsGrid-shortcuts {
+    flex-direction: column;
+
+    &::before {
+      content: attr(aria-label);
+      margin-block: 4px 16px;
+      color: #fff;
+      font: 700 34px / 1.2 var(--romajin-font);
+      letter-spacing: -0.02em;
+    }
+  }
+
+  /* Shortcuts: covers with a caption, like Top Picks. */
+  .view-homeShortcutsGrid-shortcuts .view-homeShortcutsGrid-grid.view-homeShortcutsGrid-grid {
+    --columns: 4;
+    --caption: 56px;
+    gap: 16px;
+    grid-template: none / repeat(var(--columns), minmax(0, 1fr));
+    /* The shortcuts don't grow with their content. */
+    grid-auto-rows: calc((100cqi - (var(--columns) - 1) * 16px) / var(--columns) + var(--caption));
+
+    @container (width >= 1000px) {
+      --columns: 8;
+    }
+  }
+
+  .view-homeShortcutsGrid-shortcut.view-homeShortcutsGrid-shortcut {
+    height: 100%;
+    background: #2c2c2e;
+
+    .view-homeShortcutsGrid-draggable {
+      flex-direction: column;
+      height: 100%;
+    }
+
+    .view-homeShortcutsGrid-imageHolder,
+    .view-homeShortcutsGrid-imageContainer {
+      width: 100%;
+      min-width: 0;
+      min-height: 0;
+      aspect-ratio: 1;
+    }
+
+    .view-homeShortcutsGrid-imageWrapper,
+    .view-homeShortcutsGrid-image {
+      width: 100%;
+      height: 100%;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    .view-homeShortcutsGrid-main .view-homeShortcutsGrid-content {
+      margin: 0;
+      padding: 0 12px;
+    }
+
+    .view-homeShortcutsGrid-name {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .view-homeShortcutsGrid-main .view-homeShortcutsGrid-trailingOverlay {
+      z-index: 3;
+      width: auto;
+      inset: auto 10px calc(var(--caption) + 10px) auto;
+    }
+  }
+
+  /* Spotify's fades are for its own, darker page. */
+  [data-shelf="carousel"] .search-searchCategory-contentArea {
+    --carousel-start-chevron-gradient: var(--spice-main);
+    --carousel-end-chevron-gradient: var(--spice-main);
+  }
+
+  /* The bar behind the filters, once the page is scrolled. */
+  [data-testid="home-ads-container"] ~ div > div:first-child:empty {
+    /* No blur: it puts every cover that scrolls below into a layer of its own. */
+    background: rgba(28, 28, 30, 0.96);
+
+    &::after {
+      content: none;
+    }
+  }
+
+  /* Shelves: the title is a link with a chevron. Its "Show all" twin is the one for the keyboard. */
+  [data-shelf] > div:first-child > [data-encore-id="listRow"] {
+    h2 a::after {
+      content: "";
+      display: inline-block;
+      width: 0.42em;
+      height: 0.42em;
+      margin-inline-start: 0.35em;
+      border: solid var(--spice-subtext);
+      border-width: 0.12em 0.12em 0 0;
+      rotate: 45deg;
+      translate: 0 -0.12em;
+    }
+
+    h2 a:hover {
+      text-decoration: none;
+    }
+
+    div + div > a:not(:focus-visible) {
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+
+  /* Covers dim instead of lighting up a box around them. */
+  .main-card-cardContainer.main-card-cardContainer::after {
+    background: none;
+  }
+
+  .main-cardImage-imageWrapper.main-cardImage-imageWrapper {
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  }
+
+  .main-cardImage-image,
+  .view-homeShortcutsGrid-image {
+    transition: filter 0.25s ease;
+  }
+
+  .main-card-cardContainer:hover .main-cardImage-image,
+  .view-homeShortcutsGrid-shortcut:hover .view-homeShortcutsGrid-image {
+    filter: brightness(0.75);
+  }
+
+  /* Search categories: the picture fills the tile and fades into its color below the title. */
+  .main-gridContainer-gridContainer a > div[style*="background-color"] {
+    border-radius: 12px;
+
+    > img {
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border-radius: 0;
+      box-shadow: none;
+      transform: none;
+      object-position: center 30%;
+      mask-image: linear-gradient(#000 35%, transparent 90%);
+    }
+
+    > [data-encore-id="text"] {
+      inset: auto 0 0;
+      padding: 0 16px 12px;
+      font-size: 17px;
+    }
+  }
+
+  /* Play buttons on covers are gray. Those of pages keep the accent color. */
+  .main-card-PlayButtonContainer,
+  .view-homeShortcutsGrid-PlayButtonContainer {
+    .encore-bright-accent-set.encore-bright-accent-set {
+      /* No blur: every button would become a layer, even while it is hidden. */
+      --background-base: rgba(60, 60, 62, 0.85);
+      --background-highlight: var(--romajin-accent);
+      --background-press: #d3243b;
+    }
+
+    button {
+      box-shadow: none;
+      border-radius: 50%;
+    }
+  }
+
+  .main-nowPlayingWidget-nowPlaying img {
+    border-radius: 10px;
+  }
+
+  [data-encore-id="verifiedBadge"] {
+    fill: var(--romajin-accent);
+  }
+
+  /* The check of saved tracks is a hole in the icon. */
+  button[aria-checked="true"]:not([role]) svg {
+    background: radial-gradient(circle, #fff 45%, transparent 46%);
+  }
+
+  .spicetify-popup-container {
+    border-radius: 16px;
+  }
+
+  /* Submenus sit in a popover of their own, which gets the look instead. */
   [data-tippy-root] [role="menu"]:not([data-encore-id="popover"] *),
   [data-tippy-root] [data-encore-id="popover"] {
-    animation: romajin-pop 0.25s var(--romajin-ease);
+    border-radius: 12px;
+    background: rgba(44, 44, 46, 0.82);
+    backdrop-filter: blur(30px) saturate(1.8);
+    box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 12px 40px rgba(0, 0, 0, 0.5);
   }
 
-  /* Only opacity, because lists measure their position while a page appears. */
-  .main-view-container__scroll-node-child main > * {
-    animation: romajin-page 0.4s var(--romajin-ease);
+  /* `scale` is separate from `transform`, which Spotify uses for positioning. */
+  @media (prefers-reduced-motion: no-preference) {
+    .main-card-cardContainer {
+      transition: scale 0.35s var(--romajin-ease), background-color 0.35s var(--romajin-ease);
+
+      &:active {
+        scale: 0.97;
+      }
+    }
+
+    .main-card-imageContainer {
+      transition: scale 0.45s var(--romajin-ease);
+    }
+
+    .main-card-cardContainer:hover .main-card-imageContainer {
+      scale: 1.025;
+    }
+
+    [data-encore-id^="button"] {
+      transition: scale 0.25s var(--romajin-ease), background-color 0.25s ease, color 0.25s ease, opacity 0.25s ease;
+
+      &:active {
+        scale: 0.94;
+      }
+    }
+
+    .main-trackList-trackListRow {
+      transition: background-color 0.2s ease;
+    }
+
+    [data-tippy-root] [role="menu"]:not([data-encore-id="popover"] *),
+    [data-tippy-root] [data-encore-id="popover"] {
+      animation: romajin-pop 0.25s var(--romajin-ease);
+    }
+
+    /* Only opacity, because lists measure their position while a page appears. */
+    .main-view-container__scroll-node-child main > * {
+      animation: romajin-page 0.4s var(--romajin-ease);
+    }
+
+    .romajin-cinema {
+      animation: romajin-page 0.5s var(--romajin-ease);
+    }
   }
 
-  .romajin-cinema {
-    animation: romajin-page 0.5s var(--romajin-ease);
+  @keyframes romajin-pop {
+    from { opacity: 0; scale: 0.95; }
   }
-}
 
-@keyframes romajin-pop {
-  from { opacity: 0; scale: 0.95; }
-}
-
-@keyframes romajin-page {
-  from { opacity: 0; }
+  @keyframes romajin-page {
+    from { opacity: 0; }
+  }
 }

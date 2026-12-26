@@ -30,7 +30,7 @@ Readings come from a dictionary, so they can be wrong where a singer uses an unu
 - Home page with large covers, picture tiles in search, and a floating playback bar
 - Colors, fonts, corners and motion across the whole app
 
-The look can't be turned off separately, and its colors take precedence over Marketplace color schemes.
+The look can be turned off in the settings, separately for the whole app and for the lyrics page. While it is on, its colors take precedence over Marketplace color schemes.
 
 ![Artist photo mode](docs/screenshots/artist.jpg)
 ![Album page](docs/screenshots/album.jpg)
@@ -69,6 +69,10 @@ Open the profile menu and choose **Romajin Settings**. The extension uses Spotif
 | Translate to | Language of the translation. Spotify's language by default |
 | Script | Hiragana, katakana or romaji |
 | Display | Shows the reading above the kanji or below the line |
+| Apple Music look | Colors, home, search and the playback bar |
+| Lyrics page | Shows the player next to the lyrics and highlights the current line |
+| Hide sung lines | Hides lines that are over until you scroll |
+| Blur other lines | Blurs lines more the further they are from the current one |
 
 Lyric lines are sent to Google Translate when the translation is enabled. The dictionary is loaded from jsDelivr.
 
@@ -81,6 +85,7 @@ Lyric lines are sent to Google Translate when the translation is enabled. The di
 ```sh
 npm install
 npm run build        # builds romajin.js
+npm test             # tests the built romajin.js
 npm run build-local  # builds into the Spicetify Extensions folder
 ```
 
