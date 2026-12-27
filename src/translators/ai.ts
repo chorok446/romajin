@@ -19,7 +19,7 @@ type AiApi = {
 }
 
 /** Models think for a while before they answer. */
-const TIMEOUT_MS = 60_000;
+const TIMEOUT_MS = 90_000;
 const MAX_OUTPUT_TOKENS = 16_000;
 
 const SCHEMA = {
@@ -40,7 +40,7 @@ const SCHEMA = {
 };
 
 const STYLES = {
-  literal: 'Stay close to the wording and structure of each line, so that it helps with learning Japanese.',
+  literal: 'Stay close to the wording and structure of each line, so that it helps with learning Japanese. That matters more here than sounding natural.',
   natural: 'Write what a native speaker would actually say or sing. Avoid the stiff wording of literal translations.',
   emotional: 'Bring out the emotion, imagery and lingering mood of the song in lyrical language.',
   meaning: 'Make clear what each line means in plain, easy words, also where the original is vague or idiomatic.',
@@ -57,7 +57,8 @@ const APIS: Record<AiEngine, AiApi> = {
         generationConfig: {
           responseMimeType: 'application/json',
           responseJsonSchema: SCHEMA,
-          thinkingConfig: { thinkingLevel: 'low' },
+          // Flash-Lite doesn't think at all below that, and sounds like a literal translation.
+          thinkingConfig: { thinkingLevel: model.includes('flash-lite') ? 'high' : 'low' },
           maxOutputTokens: MAX_OUTPUT_TOKENS,
         },
       },
@@ -107,6 +108,24 @@ const APIS: Record<AiEngine, AiApi> = {
   },
 };
 
+/** What goes wrong most often in a language, by its code. */
+const LANGUAGE_NOTES: Record<string, string> = {
+  ko: `
+Korean in particular:
+- 10代, 20代 and so on are ages: 십 대, 이십 대. Never 열대, which means the tropics. 二十歳 is 스무 살.
+- Use casual speech (반말) throughout, unless the narrator speaks politely in the original.
+- Leave out 나, 너 and other pronouns that Korean doesn't need. Prefer 너 or 그대 to 당신 for 君 and あなた, and don't use 그녀.
+- Don't copy Japanese grammar: no ~해 버렸다 for every ~てしまう, no chains of ~의 for の, no ~하는 것 or ~인 채로 where a simple verb works. Choose particles and word order as in Korean songs.
+- Write idioms and set phrases as the Korean expression with the same meaning.
+- Examples of the original, a stiff translation and a natural one:
+  変わってしまったこの街 | 변해 버린 이 거리 | 달라진 이 거리
+  彼女は笑っていた | 그녀는 웃고 있었다 | 그 애는 웃고 있었어
+  強がりな僕のことを | 강한 척하는 나의 일을 | 강한 척하는 나를
+  子供のままでいたい | 아이인 채로 있고 싶다 | 언제까지나 아이이고 싶어
+  何度も名前を呼んだ | 몇 번이나 이름을 불렀다 | 이름을 부르고 또 불렀어
+`,
+};
+
 function getSystemPrompt({ targetLanguage, translationStyle, instructions }: TranslateSettingModel): string {
   const style = translationStyle === 'custom' ? instructions || STYLES.natural : STYLES[translationStyle];
   return `You translate Japanese song lyrics into ${getLanguageName(targetLanguage, 'en')}. Each translation is shown next to its original line while the song plays.
@@ -116,10 +135,13 @@ The user sends the lines of a song in order as JSON. Translate every line that h
 - Read the whole song first, to understand its story, its feelings and who is speaking to whom.
 - Work out subjects and objects that Japanese leaves out from the context. Leave them out as well where that sounds natural.
 - Keep the narrator's voice and level of politeness the same throughout the song.
+- Translate what words mean in their context, not character by character. Take care with numbers, ages, counters, idioms and words with several meanings.
 - Every translation belongs to its own line: don't move content to other lines, and don't merge or split lines.
 - Don't add anything that isn't in the original, and no notes, readings or original text.
+${LANGUAGE_NOTES[targetLanguage] ?? ''}
+Style: ${style}
 
-Style: ${style}`;
+Before you answer, check every line: does it mean the same as the original, and would a native speaker who doesn't know the original find it natural?`;
 }
 
 function getPrompt({ title, artist, lines, texts }: Song): string {

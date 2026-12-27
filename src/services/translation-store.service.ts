@@ -1,5 +1,7 @@
 const DATABASE = 'romajin';
 const STORE = 'translations';
+/** Increase it when the instructions for the engines improve, so that songs are translated again. */
+const VERSION = 2;
 
 function toPromise<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -40,8 +42,12 @@ export class TranslationStoreService {
   }
 
   private open(): Promise<IDBDatabase> {
-    const request = indexedDB.open(DATABASE, 1);
-    request.onupgradeneeded = () => request.result.createObjectStore(STORE);
+    const request = indexedDB.open(DATABASE, VERSION);
+    request.onupgradeneeded = () => {
+      const { result: database } = request;
+      if (database.objectStoreNames.contains(STORE)) database.deleteObjectStore(STORE);
+      database.createObjectStore(STORE);
+    };
     return toPromise(request);
   }
 }

@@ -33,7 +33,8 @@ Object.entries(KEY_HEADERS).forEach(([engine, [header, value]]) => {
       title: 'Song', artist: 'Singer',
       lines: [{ id: 1, text: '夢を見る' }, { text: 'Hello' }, { id: 2, text: '空が青い' }, { text: '♪' }, { text: '夢を見る' }],
     });
-    assert.match(JSON.stringify(request), /into Korean/);
+    assert.match(JSON.stringify(request), /into Korean.*십 대/s);
+    if (engine === 'gemini') assert.equal(request.generationConfig.thinkingConfig.thinkingLevel, 'high');
   });
 });
 
@@ -158,4 +159,24 @@ test('recommends another model when one is overloaded', async (t) => {
   await until(() => app.notifications.length);
   assert.match(app.notifications[0], /몰려 있습니다. 다른 모델/);
   assert.equal(app.aiRequests.length, 2);
+});
+
+test('translates songs again that were saved with older instructions', async (t) => {
+  const indexedDB = new IDBFactory();
+  const first = await start(t, { ...withEngine('gemini'), indexedDB });
+  first.showLyrics(LINES);
+  await until(() => first.translations().length);
+  first.window.close();
+  // What version 1 left behind, with the same key.
+  const read = (request) => new Promise((resolve, reject) => { request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error) });
+  const [key] = await read((await read(indexedDB.open('romajin'))).transaction('translations').objectStore('translations').getAllKeys());
+  const old = new IDBFactory();
+  const request = old.open('romajin', 1);
+  request.onupgradeneeded = () => request.result.createObjectStore('translations').put(['old', 'old'], key);
+  (await read(request)).close();
+
+  const second = await start(t, { ...withEngine('gemini'), indexedDB: old });
+  second.showLyrics(LINES);
+  await until(() => second.translations().length);
+  assert.deepEqual(second.translations(), TRANSLATED);
 });
