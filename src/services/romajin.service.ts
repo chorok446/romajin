@@ -1,4 +1,4 @@
-import { LYRICS_SELECTOR, getContextText, hasKana, isJapanese, observeLyrics, t } from "@/utils";
+import { LYRICS_SELECTOR, getContextText, hasKana, isJapanese, keepLyricsPosition, observeLyrics, t } from "@/utils";
 import { kuroshiroService } from "./kuroshiro.service";
 import { translatorService } from "./translator.service";
 import { settingService } from "./setting.service";
@@ -65,7 +65,7 @@ export class RomajinService {
     // Spotify remounts a line whenever it becomes (in)active. Observer callbacks run before
     // the next paint, so cached lines are restored without flickering.
     observeLyrics(() => this.renderLyric());
-    window.addEventListener('romajin:settings', () => this.renderLyric());
+    window.addEventListener('romajin:settings', () => keepLyricsPosition(() => this.renderLyric()));
     // Failed lines are retried here instead of on every DOM change.
     Spicetify.Player.addEventListener('songchange', () => {
       [this.readings, this.translations].forEach((cache) => {
@@ -146,7 +146,7 @@ export class RomajinService {
       }
     }));
     errors.forEach((e) => console.error('[romajin]', e));
-    this.renderLyric();
+    keepLyricsPosition(() => this.renderLyric());
   }
 
   private loadTranslations(missing: [string, Conversion][]) {
@@ -160,7 +160,7 @@ export class RomajinService {
         console.error('[romajin]', e);
         texts.forEach((text) => { conversions.get(text)!.failed = true });
       }
-      this.renderLyric();
+      keepLyricsPosition(() => this.renderLyric());
     });
   }
 

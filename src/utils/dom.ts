@@ -30,8 +30,35 @@ export function observeLyrics(callback: () => void) {
   new MutationObserver((records) => {
     const relevant = records.filter(isOutsidePlayer);
     if (relevant.some(affectsLyrics)) run();
-    else if (relevant.length > 0) timer ??= setTimeout(run, FALLBACK_MS);
-  }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    // Classes change all the time, for example while hovering over a list.
+    else if (relevant.some(({ type }) => type !== 'attributes')) timer ??= setTimeout(run, FALLBACK_MS);
+  }).observe(document.body, { childList: true, subtree: true, characterData: true, attributeFilter: ['class'] });
+}
+
+/**
+ * Runs a task that changes the height of lyric lines without moving the line that is sung, or the
+ * first visible one if the user scrolled away. Otherwise the lines above push it out of the page,
+ * and Spotify stops following the song.
+ */
+export function keepLyricsPosition(task: () => void) {
+  const anchors = [...document.querySelectorAll(LYRICS_SELECTOR)].flatMap((wrapper) => {
+    const viewport = wrapper.closest('[data-overlayscrollbars-viewport]');
+    if (!viewport) return [];
+    const { top, bottom } = viewport.getBoundingClientRect();
+    const isVisible = (line: Element) => {
+      const rect = line.getBoundingClientRect();
+      return rect.bottom > top && rect.top < bottom;
+    };
+    const active = wrapper.querySelector('[data-romajin-state="active"]');
+    const line = active && isVisible(active) ? active : [...wrapper.querySelectorAll('div[dir="auto"]')].find(isVisible);
+    // At the top nothing is above the lines, so they only grow downwards.
+    return line && viewport.scrollTop > 0 ? [{ viewport, line, top: line.getBoundingClientRect().top }] : [];
+  });
+  task();
+  anchors.forEach(({ viewport, line, top }) => {
+    const moved = line.getBoundingClientRect().top - top;
+    if (Math.abs(moved) >= 1) viewport.scrollBy({ top: moved, behavior: 'instant' });
+  });
 }
 
 export function getContextText(): string | null {

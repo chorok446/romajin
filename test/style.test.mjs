@@ -90,6 +90,32 @@ test('only scrolling the lyrics brings sung lines back', async (t) => {
   root.removeAttribute('data-romajin-scrolling');
   app.document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageUp', bubbles: true }));
   assert.ok(root.hasAttribute('data-romajin-scrolling'));
+
+  root.removeAttribute('data-romajin-scrolling');
+  const scrollbar = app.document.getElementById('page').appendChild(app.document.createElement('div'));
+  scrollbar.className = 'os-scrollbar';
+  scrollbar.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+  await sleep(2700);
+  assert.ok(root.hasAttribute('data-romajin-scrolling'), 'while dragging');
+  scrollbar.dispatchEvent(new Event('pointerup', { bubbles: true }));
+  await sleep(2700);
+  assert.ok(!root.hasAttribute('data-romajin-scrolling'), 'after dragging');
+});
+
+test('follows lines that only change their class', async (t) => {
+  const app = await start(t);
+  app.showLyrics(LINES);
+  await until(() => app.document.querySelector('.romajin-player') && app.readings().length);
+  const lines = [...app.document.querySelectorAll('#page [dir]')];
+  const setActive = (line, active) => { line.className = active ? 'on' : 'off'; line.style.cursor = active ? 'auto' : 'pointer' };
+  const getStates = () => lines.map(({ dataset }) => dataset.romajinState);
+  // Halfway through, no line is active.
+  setActive(lines[0], false);
+  await sleep(0);
+  assert.deepEqual(getStates(), [undefined, undefined, undefined]);
+  setActive(lines[1], true);
+  await sleep(0);
+  assert.deepEqual(getStates(), ['past', 'active', 'future']);
 });
 
 test("keeps the background of Spotify's lyrics page when only the app look is on", async (t) => {
@@ -102,4 +128,28 @@ test("keeps the background of Spotify's lyrics page when only the app look is on
     .flatMap((rule) => (rule.media && rule.media.mediaText !== 'not all' ? [...rule.cssRules] : []))
     .filter(({ style, selectorText }) => style?.display === 'none' && background.matches(selectorText));
   assert.deepEqual(hidden.map(({ selectorText }) => selectorText), []);
+});
+
+test('the current line stays in place when translations arrive', async (t) => {
+  const app = await start(t);
+  const { document, window } = app;
+  const page = document.getElementById('page');
+  page.dataset.overlayscrollbarsViewport = '';
+  // jsdom has no layout: lines are 50px high, plus 30px for a translation.
+  let scrollTop = 100;
+  Object.defineProperty(page, 'scrollTop', { get: () => scrollTop });
+  page.scrollBy = ({ top }) => { scrollTop += top };
+  window.Element.prototype.getBoundingClientRect = function () {
+    if (this === page) return { top: 0, bottom: 200 };
+    const getHeight = (line) => 50 + 30 * line.querySelectorAll('[data-position="beforebegin"]').length;
+    const lines = [...document.querySelectorAll('#page [dir]')];
+    const top = lines.slice(0, lines.indexOf(this)).reduce((sum, line) => sum + getHeight(line), 0) - scrollTop;
+    return { top, bottom: top + getHeight(this) };
+  };
+  app.showLyrics(['夢を1', '夢を2', '夢を3', '夢を4', '夢を5'], 3);
+  const getTop = () => document.querySelector('#page .on').getBoundingClientRect().top;
+  assert.equal(getTop(), 50);
+  await until(() => app.translations().length === 5);
+  assert.equal(getTop(), 50);
+  assert.equal(scrollTop, 190);
 });

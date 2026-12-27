@@ -80,6 +80,13 @@ export class LyricStyleService {
     document.addEventListener('wheel', ({ target }) => {
       if (target instanceof Element && target.closest(LYRICS_SELECTOR)) showAll();
     }, { passive: true });
+    document.addEventListener('pointerdown', ({ target }) => {
+      const isScrollbar = target instanceof Element && target.closest('.os-scrollbar') && !target.closest('.Root__nav-bar, .Root__right-sidebar');
+      if (!isScrollbar || !root.hasAttribute('data-romajin-lyrics')) return;
+      clearTimeout(timer);
+      root.toggleAttribute('data-romajin-scrolling', true);
+      ['pointerup', 'pointercancel'].forEach((type) => document.addEventListener(type, showAll, { once: true }));
+    }, { capture: true });
     document.addEventListener('keydown', ({ key, target }) => {
       const isTyping = target instanceof Element && target.matches('input, textarea, select, [contenteditable="true"]');
       if (SCROLL_KEYS.includes(key) && !isTyping && root.hasAttribute('data-romajin-lyrics')) showAll();
@@ -245,7 +252,9 @@ export class LyricStyleService {
         line.dataset.romajinState = i === active ? 'active' : i < active ? 'past' : 'future';
         line.dataset.romajinDistance = String(Math.min(Math.abs(i - active), 5));
       });
-      this.lineKeys.set(wrapper, getKey());
+      // Spotify may be halfway through changing lines, so look again next time if there is no active one.
+      if (active === -1) this.lineKeys.delete(wrapper);
+      else this.lineKeys.set(wrapper, getKey());
     });
   }
 }
