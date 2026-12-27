@@ -69,10 +69,12 @@ Open the profile menu and choose **Romajin Settings**. The extension uses Spotif
 | Translate to | Language of the translation. Spotify's language by default |
 | Script | Hiragana, katakana or romaji |
 | Display | Shows the reading above the kanji or below the line |
+| Furigana size | Size of the reading above the kanji |
 | Apple Music look | Colors, home, search and the playback bar |
 | Lyrics page | Shows the player next to the lyrics and highlights the current line |
 | Hide sung lines | Hides lines that are over until you scroll |
 | Blur other lines | Blurs lines more the further they are from the current one |
+| Lyrics size | Size of the lyrics on the lyrics page |
 
 Lyric lines are sent to Google Translate when the translation is enabled. The dictionary is loaded from jsDelivr.
 

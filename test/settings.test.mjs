@@ -37,4 +37,21 @@ test('the settings dialog only stores what the user changes', async (t) => {
   getSwitches()[1].click();
   await until(() => getSwitches().length === 2);
   assert.equal(window.localStorage.getItem('romajin:style'), '{"lyrics":false}');
+
+  // The size of the lyrics is up to Spotify without the look, and there is no furigana yet.
+  const getSelects = () => dialog.querySelectorAll('select');
+  assert.equal(getSelects().length, 2);
+  const select = (element, value) => {
+    element.value = value;
+    element.dispatchEvent(new window.Event('change', { bubbles: true }));
+  };
+  select(getSelects()[1], 'furigana');
+  await until(() => getSelects().length === 3);
+  select(getSelects()[2], 'large');
+  await until(() => document.documentElement.style.getPropertyValue('--romajin-furigana-size') === '0.5em');
+  getSwitches()[1].click();
+  await until(() => getSelects().length === 4);
+  select(getSelects()[3], 'extraLarge');
+  await until(() => document.documentElement.style.getPropertyValue('--romajin-lyrics-scale') === '1.3');
+  assert.deepEqual(JSON.parse(window.localStorage.getItem('romajin:style')), { lyrics: true, furiganaSize: 'large', lyricsSize: 'extraLarge' });
 });

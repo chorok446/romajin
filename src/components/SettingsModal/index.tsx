@@ -1,6 +1,6 @@
 import './_settings-modal.scss'
 import React, { useState } from 'react'
-import { StyleSettingModel } from '@/models/StyleSettingModel'
+import { StyleSettingModel, TextSize } from '@/models/StyleSettingModel'
 import { TranslateSettingModel } from '@/models/TranslateSettingModel'
 import { getLanguageNames, t } from '@/utils'
 import { settingService } from '@/services/setting.service'
@@ -30,6 +30,15 @@ export default function SettingModal() {
     settingService.setStyleSetting(changes)
     setStyle(settingService.getStyleSetting())
   }
+
+  const renderSize = (key: 'lyricsSize' | 'furiganaSize') => (
+    <label className='row'>
+      {t(key)}
+      <select value={style[key]} onChange={(e) => updateStyle({ [key]: e.target.value })}>
+        {Object.values(TextSize).map((size) => <option value={size} key={size}>{t(size)}</option>)}
+      </select>
+    </label>
+  )
 
   return (
     <div className='romajin-settings'>
@@ -85,6 +94,7 @@ export default function SettingModal() {
             {Object.values(KuroshiroMode).map((mode) => <option value={mode} key={mode}>{t(mode)}</option>)}
           </select>
         </label>
+        {kuroshiro.mode === 'furigana' && renderSize('furiganaSize')}
       </div>
       <h2>{t('style')}</h2>
       <div className='group'>
@@ -102,6 +112,7 @@ export default function SettingModal() {
             />
           </label>
         ))}
+        {style.lyrics && renderSize('lyricsSize')}
       </div>
     </div>
   )

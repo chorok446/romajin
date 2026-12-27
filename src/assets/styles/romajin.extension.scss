@@ -11,7 +11,7 @@
 }
 
 .romajin-furigana rt {
-  font-size: 0.4em;
+  font-size: var(--romajin-furigana-size, 0.4em);
   font-weight: 600;
   letter-spacing: 0;
   opacity: 0.8;
@@ -80,7 +80,7 @@
     }
 
     div[dir="auto"] {
-      font-size: clamp(28px, 4.5cqi, 56px);
+      font-size: calc(clamp(28px, 4.5cqi, 56px) * var(--romajin-lyrics-scale, 1));
       line-height: 1.2;
       padding-block: 0.15em;
     }

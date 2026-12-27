@@ -1,7 +1,7 @@
 import { getDefaultTargetLanguage } from "@/utils";
 import { LANGUAGES } from "@/constants/LANGUAGES";
 import { KuroshiroMode, KuroshiroSettingModel, KuroshiroTo } from "@/models/KuroshiroSettingModel";
-import { StyleSettingModel } from "@/models/StyleSettingModel";
+import { StyleSettingModel, TextSize } from "@/models/StyleSettingModel";
 import { TranslateSettingModel } from "@/models/TranslateSettingModel"
 
 export class SettingService {
@@ -37,7 +37,15 @@ export class SettingService {
   public getStyleSetting(): StyleSettingModel {
     const stored = this.read<StyleSettingModel>(this.styleSettingKey) ?? {};
     const isOn = (key: keyof StyleSettingModel) => stored[key] !== false;
-    return { app: isOn('app'), lyrics: isOn('lyrics'), hideSung: isOn('hideSung'), blur: isOn('blur') }
+    const getSize = (key: 'lyricsSize' | 'furiganaSize') => Object.values<unknown>(TextSize).includes(stored[key]) ? stored[key]! : 'medium';
+    return {
+      app: isOn('app'),
+      lyrics: isOn('lyrics'),
+      hideSung: isOn('hideSung'),
+      blur: isOn('blur'),
+      lyricsSize: getSize('lyricsSize'),
+      furiganaSize: getSize('furiganaSize'),
+    }
   }
 
   public setStyleSetting(changes: Partial<StyleSettingModel>) {
