@@ -90,6 +90,12 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v7
-      - run: gh release create "build-${{ github.run_number }}" romajin.js --target "$GITHUB_SHA" --generate-notes --latest
+      - name: Release romajin.js if it changed
+        run: |
+          if gh release download --repo "$GITHUB_REPOSITORY" --pattern romajin.js --output "$RUNNER_TEMP/released.js" && cmp "$RUNNER_TEMP/released.js" romajin.js; then
+            echo "The latest release already has this romajin.js."
+          else
+            gh release create "build-${{ github.run_number }}" romajin.js --target "$GITHUB_SHA" --generate-notes --latest
+          fi
         env:
           GH_TOKEN: ${{ github.token }}

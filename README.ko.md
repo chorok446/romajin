@@ -110,7 +110,7 @@ npm test             # 빌드한 romajin.js 테스트
 npm run build-local  # Spicetify의 Extensions 폴더에 빌드
 ```
 
-소스와 함께 `romajin.js`도 커밋하세요. CI가 최신 상태인지 확인하고 Windows에서 설치를 테스트합니다. `master`에 푸시한 내용은 검사를 통과하면 자동으로 릴리스됩니다.
+소스와 함께 `romajin.js`도 커밋하세요. CI가 최신 상태인지 확인하고 Windows에서 설치를 테스트합니다. `master`에 푸시했을 때 검사를 통과하고 `romajin.js`가 바뀌었으면 자동으로 릴리스됩니다.
 
 ## 만든 사람들
 

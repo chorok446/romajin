@@ -91,7 +91,7 @@ npm test             # tests the built romajin.js
 npm run build-local  # builds into the Spicetify Extensions folder
 ```
 
-Commit `romajin.js` along with the sources. CI checks that it is up to date and tests the installer on Windows. Every push to `master` that passes is released.
+Commit `romajin.js` along with the sources. CI checks that it is up to date and tests the installer on Windows. Every push to `master` that passes and changes `romajin.js` is released.
 
 ## Credits
 
