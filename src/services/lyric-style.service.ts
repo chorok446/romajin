@@ -155,7 +155,7 @@ export class LyricStyleService {
       this.panel.element.remove();
       this.cinemaPage.remove();
       ['data-romajin-player', 'data-romajin-cinema', 'data-romajin-sidebar'].forEach((name) => document.documentElement.removeAttribute(name));
-      statusService.fail('look');
+      statusService.fail('look', 'restartHint');
     }
   }
 

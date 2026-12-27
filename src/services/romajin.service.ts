@@ -1,6 +1,8 @@
-import { LYRICS_SELECTOR, getContextText, hasKana, isJapanese, keepLyricsPosition, observeLyrics, t, withTimeout } from "@/utils";
+import { LYRICS_SELECTOR, getContextText, hasKana, isJapanese, keepLyricsPosition, observeLyrics, sleep, t, withTimeout } from "@/utils";
 import { kuroshiroService } from "./kuroshiro.service";
-import { CancelledError, translatorService } from "./translator.service";
+import { Song } from "@/translators/ai";
+import { toBatches } from "@/translators/google";
+import { CancelledError, getTranslationId, translatorService } from "./translator.service";
 import { settingService } from "./setting.service";
 import { statusService } from "./status.service";
 import { TRANSLATE_ICON } from "@/constants/TRANSLATE_ICON";
@@ -16,24 +18,45 @@ const FURIGANA_CLASS = 'romajin-furigana';
 const NOTIFICATION_TIMEOUT_MS = 5000;
 /** Enough for dozens of songs. */
 const MAX_CACHED_LINES = 2000;
+/** AI engines cost money, so songs that are skipped right away aren't translated. */
+const AI_DELAY_MS = 1000;
+/** Its now playing panel only has a few lines of the song. */
+const SIDEBAR_SELECTOR = '.Root__right-sidebar';
 
 /** Without a value it is still loading, or failed. */
 type Conversion = { value?: string, failed?: boolean }
+
+type Line = { line: HTMLElement, original: HTMLElement, text: string, isJapanese: boolean }
+
+/** Songs that an AI engine translates, by their lines. */
+type SongStates = Map<string, { failed: boolean, song: Song }>
+
+const getSongKey = ({ lines }: Song) => JSON.stringify(lines);
 
 /** Conversions by original line, for one combination of settings. */
 class ConversionCache {
   private entries = new Map<string, Conversion>();
   private settings = '';
 
-  public use(settings: string) {
-    if (settings === this.settings) return;
+  /** @returns Whether the settings changed. */
+  public use(settings: string): boolean {
+    if (settings === this.settings) return false;
     // Pending loads keep writing to the old entries, so they can't mix with the new settings.
     this.settings = settings;
     this.entries = new Map();
+    return true;
   }
 
   public get(text: string) {
     return this.entries.get(text)?.value;
+  }
+
+  public set(text: string, value: string) {
+    this.entries.set(text, { value });
+  }
+
+  public delete(texts: string[]) {
+    texts.forEach((text) => this.entries.delete(text));
   }
 
   /** Adds entries for the texts that have none yet, which the caller has to load. */
@@ -63,6 +86,7 @@ export class RomajinService {
   private contextMenu: Spicetify.ContextMenu.Item | null = null;
   private readonly readings = new ConversionCache();
   private readonly translations = new ConversionCache();
+  private songs: SongStates = new Map();
 
   public init() {
     this.initContextMenu()
@@ -73,10 +97,9 @@ export class RomajinService {
     window.addEventListener('romajin:settings', () => keepLyricsPosition(() => this.renderLyric()));
     // Failed lines are retried here instead of on every DOM change.
     Spicetify.Player.addEventListener('songchange', () => {
-      [this.readings, this.translations].forEach((cache) => {
-        cache.removeFailed();
-        cache.trim();
-      });
+      this.removeFailed();
+      this.readings.trim();
+      this.translations.trim();
     })
     window.addEventListener('online', () => this.retryFailed());
     this.renderLyric()
@@ -84,43 +107,97 @@ export class RomajinService {
 
   /** Tries everything again that failed. */
   public retryFailed() {
-    this.readings.removeFailed();
-    this.translations.removeFailed();
-    this.renderLyric();
+    this.removeFailed();
+    this.renderLyric(true);
     // Without lyrics on the page nothing has started. The dictionary can be loaded anyway, and
     // whether translations work again shows with the next song.
     if (statusService.get('dictionary') === 'failed') kuroshiroService.init().catch((e) => console.error('[romajin]', e));
-    if (statusService.get('translation') === 'failed') statusService.clear('translation');
+    if (statusService.get('translation') === 'failed') {
+      if ([...this.songs.values()].some(({ failed }) => !failed)) statusService.start('translation');
+      else statusService.clear('translation');
+    }
+  }
+
+  /**
+    * Asks the AI engine again for the songs on the page.
+    * @returns Whether there are any.
+    */
+  public async translateAgain(): Promise<boolean> {
+    const songs = this.getSongs(this.getLines());
+    // Those that are loading are new anyway.
+    await Promise.all(songs.filter((song) => this.songs.get(getSongKey(song))?.failed !== false).map(async (song) => {
+      await translatorService.deleteSaved(song);
+      this.songs.delete(getSongKey(song));
+      this.translations.delete(song.texts);
+    }));
+    this.renderLyric(true);
+    return songs.length > 0;
+  }
+
+  private removeFailed() {
+    this.readings.removeFailed();
+    this.translations.removeFailed();
+    this.songs.forEach(({ failed, song }, key) => {
+      if (!failed) return;
+      this.songs.delete(key);
+      // May be there from Google, as a fallback.
+      this.translations.delete(song.texts);
+    });
   }
 
   /**
     * Renders the conversions of all visible lyric lines, loading the missing ones.
+    * @param isRequested Whether the user is waiting, so that AI engines should start right away.
     */
-  public renderLyric(): void {
-    const lines = [...document.querySelectorAll<HTMLElement>(LINE_SELECTOR)].flatMap((line) => {
-      const original = line.querySelector<HTMLElement>(`:scope > div:not(.${SUB_CLASS})`);
-      return original ? [{ line, original, text: original.textContent ?? '' }] : [];
-    });
+  public renderLyric(isRequested = false): void {
+    const lines = this.getLines();
     if (lines.length === 0) return;
 
     const kuroshiroSetting = settingService.getKuroshiroSetting();
-    const { active, targetLanguage } = settingService.getTranslatorSetting();
+    const translatorSetting = settingService.getTranslatorSetting();
+    const { active, engine } = translatorSetting;
     const isFurigana = kuroshiroSetting.mode === 'furigana';
     this.readings.use(JSON.stringify(kuroshiroSetting));
-    this.translations.use(targetLanguage);
+    if (this.translations.use(getTranslationId(translatorSetting))) this.songs = new Map();
 
-    const isJapaneseLine = this.getJapaneseLines(lines);
-    lines.forEach(({ line, original, text }, i) => {
-      const reading = isJapaneseLine[i] ? this.readings.get(text) : undefined;
-      const translation = active && isJapaneseLine[i] ? this.translations.get(text) : undefined;
+    lines.forEach(({ line, original, text, isJapanese }) => {
+      const reading = isJapanese ? this.readings.get(text) : undefined;
+      const translation = active && isJapanese ? this.translations.get(text) : undefined;
       this.renderSub(line, original, 'beforebegin', false, translation);
       this.renderSub(line, original, 'afterend', isFurigana, reading);
       original.toggleAttribute('data-romajin-replaced', isFurigana && Boolean(reading));
     });
 
-    const japanese = new Set(lines.filter((_, i) => isJapaneseLine[i]).map(({ text }) => text));
+    const japanese = new Set(lines.filter(({ isJapanese }) => isJapanese).map(({ text }) => text));
     this.loadReadings(this.readings.addMissing(japanese));
-    if (active) this.loadTranslations(this.translations.addMissing(japanese));
+    if (!active) return;
+    if (engine === 'google') this.loadTranslations(this.translations.addMissing(japanese));
+    else this.getSongs(lines).forEach((song) => this.loadSong(song, isRequested));
+  }
+
+  private getLines(): Line[] {
+    const lines = [...document.querySelectorAll<HTMLElement>(LINE_SELECTOR)].flatMap((line) => {
+      const original = line.querySelector<HTMLElement>(`:scope > div:not(.${SUB_CLASS})`);
+      return original ? [{ line, original, text: original.textContent ?? '' }] : [];
+    });
+    const isJapaneseLine = this.getJapaneseLines(lines);
+    return lines.map((line, i) => ({ ...line, isJapanese: isJapaneseLine[i] }));
+  }
+
+  /** Complete songs with Japanese lines, normally only one. */
+  private getSongs(lines: Line[]): Song[] {
+    const blocks = new Map<Element, Line[]>();
+    lines.forEach((line) => {
+      const block = line.line.closest(LYRICS_SELECTOR)!;
+      if (!block.closest(SIDEBAR_SELECTOR)) blocks.set(block, [...blocks.get(block) ?? [], line]);
+    });
+    const { name: title, artists } = (Spicetify.Player.data?.item ?? {}) as { name?: string, artists?: { name: string }[] };
+    return [...blocks.values()].map((block) => ({
+      title,
+      artist: artists?.map(({ name }) => name).join(', '),
+      lines: block.map(({ text }) => text).filter((text) => text.trim()),
+      texts: [...new Set(block.filter(({ isJapanese }) => isJapanese).map(({ text }) => text))],
+    })).filter(({ texts }) => texts.length > 0);
   }
 
   /**
@@ -175,9 +252,9 @@ export class RomajinService {
   private async loadTranslations(missing: [string, Conversion][]) {
     const conversions = new Map(missing);
     // One after another, so that long lyrics don't run into Google's limits.
-    for (const texts of translatorService.toBatches([...conversions.keys()])) {
+    for (const texts of toBatches([...conversions.keys()])) {
       try {
-        const translations = await translatorService.translate(texts);
+        const translations = await translatorService.translateBatch(texts);
         texts.forEach((text, i) => {
           conversions.get(text)!.value = translations[i];
           conversions.delete(text);
@@ -196,6 +273,46 @@ export class RomajinService {
       }
       keepLyricsPosition(() => this.renderLyric());
     }
+  }
+
+  /** With an AI engine, which needs the whole song for the context. */
+  private async loadSong(song: Song, isRequested: boolean) {
+    const { songs } = this;
+    const key = getSongKey(song);
+    if (songs.has(key) || song.texts.every((text) => this.translations.get(text) !== undefined)) return;
+    const state = { failed: false, song };
+    songs.set(key, state);
+    try {
+      let result = await translatorService.getSaved(song);
+      if (result) {
+        // Someone may be waiting for the next attempt after a failure.
+        if (statusService.get('translation') === 'retrying') statusService.clear('translation');
+      } else {
+        if (!isRequested) {
+          await sleep(AI_DELAY_MS);
+          const isShown = this.getSongs(this.getLines()).some((shown) => getSongKey(shown) === key);
+          if (!isShown || !settingService.getTranslatorSetting().active) {
+            songs.delete(key);
+            return;
+          }
+        }
+        if (songs !== this.songs) return;
+        result = await translatorService.translateSong(song);
+      }
+      // The settings changed, so this isn't what the user wants anymore.
+      if (songs !== this.songs) return;
+      result.translations.forEach((value, text) => this.translations.set(text, value));
+      if (result.isFallback) state.failed = true;
+      else songs.delete(key);
+    } catch (e) {
+      if (e instanceof CancelledError) {
+        songs.delete(key);
+      } else {
+        state.failed = true;
+        console.error('[romajin]', e);
+      }
+    }
+    keepLyricsPosition(() => this.renderLyric());
   }
 
   private initContextMenu() {
@@ -218,7 +335,7 @@ export class RomajinService {
           // The notification shows plain text, but furigana is HTML.
           orUndefined(kuroshiroService.convert(ori, setting.mode === 'furigana' ? { ...setting, mode: 'spaced' } : setting)),
           settingService.getTranslatorSetting().active
-            ? orUndefined(translatorService.translate([ori]).then(([val]) => val))
+            ? orUndefined(translatorService.translateTitle(ori))
             : undefined,
         ]);
         Spicetify.showNotification(React.createElement(ContextNotification, {

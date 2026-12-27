@@ -39,6 +39,38 @@
     font-size: 12px;
   }
 
+  a {
+    color: inherit;
+    text-decoration: underline;
+  }
+
+  .actions {
+    display: flex;
+    flex: 0 1 60%;
+    gap: 8px;
+  }
+
+  input[type="password"],
+  textarea {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.1);
+    color: inherit;
+    font: inherit;
+
+    &:focus-visible {
+      outline: 2px solid #fff;
+    }
+  }
+
+  textarea {
+    flex: 0 1 60%;
+    resize: vertical;
+  }
+
   select {
     flex: none;
     max-width: 50%;
@@ -64,7 +96,7 @@
     }
   }
 
-  .row > button {
+  button {
     flex: none;
     padding: 6px 12px;
     border: 0;

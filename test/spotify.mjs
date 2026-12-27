@@ -1,10 +1,17 @@
 import { readFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { IDBFactory } from 'fake-indexeddb';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 const source = readFileSync(new URL('../romajin.js', import.meta.url), 'utf8');
+
+const AI_ANSWERS = {
+  'generativelanguage.googleapis.com': (text) => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: 'hm', thought: true }, { text }] } }] }),
+  'api.openai.com': (text) => ({ status: 'completed', output: [{ type: 'reasoning' }, { type: 'message', content: [{ type: 'output_text', text }] }] }),
+  'api.anthropic.com': (text) => ({ stop_reason: 'end_turn', content: [{ type: 'thinking' }, { type: 'text', text }] }),
+};
 
 export async function until(condition, timeout = 10_000) {
   const end = Date.now() + timeout;
@@ -14,8 +21,8 @@ export async function until(condition, timeout = 10_000) {
   }
 }
 
-/** Runs the built romajin.js in a page with fakes of Spotify, Google Translate and the dictionary. */
-export async function start(t, { storage = {}, dictionary = true, locale = 'ko' } = {}) {
+/** Runs the built romajin.js in a page with fakes of Spotify, the translation engines and the dictionary. */
+export async function start(t, { storage = {}, dictionary = true, locale = 'ko', indexedDB = new IDBFactory() } = {}) {
   const errors = [];
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('error', (...args) => errors.push(args.map(String).join(' ')));
@@ -28,7 +35,7 @@ export async function start(t, { storage = {}, dictionary = true, locale = 'ko' 
 
   const app = {
     window, document, errors, locale,
-    requests: [], languages: [], delay: 0, statuses: [], notifications: [], volumeReads: 0, position: 10, shuffle: false,
+    requests: [], languages: [], aiRequests: [], aiReplies: [], delay: 0, statuses: [], notifications: [], volumeReads: 0, position: 10, shuffle: false,
     set(key, value) {
       window.localStorage.setItem(`romajin:${key}`, JSON.stringify(value));
       window.dispatchEvent(new window.Event('romajin:settings'));
@@ -60,7 +67,21 @@ export async function start(t, { storage = {}, dictionary = true, locale = 'ko' 
   };
 
   window.ResizeObserver = class { observe() { } };
-  window.fetch = async (url, { body }) => {
+  window.indexedDB = indexedDB;
+  /** Answers with the next of `aiReplies`, or translates every line that has an id. */
+  const fetchAi = async (url, { headers, body }) => {
+    const request = JSON.parse(body);
+    const prompt = JSON.parse(request.contents?.[0].parts[0].text ?? request.input ?? request.messages[0].content);
+    app.aiRequests.push({ url, headers, request, prompt });
+    await sleep(app.delay);
+    const { status = 200, response, lines } = app.aiReplies.shift() ?? {};
+    const answer = lines ?? prompt.lines.filter(({ id }) => id).map(({ id, text }) => ({ id, text: `AI:${text}` })).reverse();
+    const json = response ?? AI_ANSWERS[new URL(url).hostname](JSON.stringify({ lines: answer }));
+    return { ok: status === 200, status, json: async () => json, text: async () => JSON.stringify(json) };
+  };
+  window.fetch = async (url, options) => {
+    if (!url.startsWith('https://translate.googleapis.com/')) return fetchAi(url, options);
+    const { body } = options;
     const texts = [...body].map(([, text]) => text);
     app.requests.push(texts);
     app.languages.push(new URL(url).searchParams.get('tl'));
@@ -84,7 +105,7 @@ export async function start(t, { storage = {}, dictionary = true, locale = 'ko' 
     ContextMenu: { Item: class { constructor(name, open, isShown) { app.contextMenu = { open, isShown } } register() { } deregister() { } } },
     showNotification: (content) => app.notifications.push(typeof content === 'string' ? content : renderToStaticMarkup(content)),
     Player: {
-      data: { item: { name: 'Song' } },
+      data: { item: { name: 'Song', artists: [{ name: 'Singer' }] } },
       addEventListener: (type, listener) => (listeners[type] ??= []).push(listener),
       getDuration: () => 1000, getProgress: () => app.position, formatTime: String,
       getVolume: () => { app.volumeReads += 1; return 1 },

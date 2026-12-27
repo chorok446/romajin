@@ -95,3 +95,41 @@ test('failures are announced only once', async (t) => {
   await sleep(100);
   assert.equal(app.notifications.length, 1);
 });
+
+test('the settings dialog sets up an AI engine', async (t) => {
+  const app = await start(t);
+  const { window } = app;
+  app.showLyrics(['夢を見る']);
+  await until(() => app.translations().length);
+  const dialog = await openDialog(t, app);
+  const getRow = (label) => [...dialog.querySelectorAll('.row')].find(({ textContent }) => textContent.startsWith(label));
+  const type = (element, value) => {
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(element), 'value').set.call(element, value);
+    element.dispatchEvent(new window.Event(element.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
+  };
+  assert.equal(getRow('API 키'), undefined);
+
+  type(getRow('번역 엔진').querySelector('select'), 'claude');
+  await until(() => getRow('API 키'));
+  assert.match(getRow('번역 엔진').textContent, /Claude 서버로 전송/);
+  await until(() => dialog.querySelector('[role="status"]')?.textContent.includes('API 키를 입력하세요'));
+  assert.equal(app.aiRequests.length, 0);
+
+  app.aiReplies = [{ status: 401 }];
+  type(getRow('API 키').querySelector('input'), ' secret ');
+  await until(() => !getRow('API 키').querySelector('button').disabled);
+  getRow('API 키').querySelector('button').click();
+  await until(() => app.aiRequests.length === 2);
+  await until(() => /연결됐습니다: AI:夢を見る|올바르지 않습니다/.test(getRow('API 키').textContent));
+  assert.equal(app.aiRequests[0].headers['x-api-key'], 'secret');
+  assert.ok(!JSON.stringify({ ...window.localStorage }).includes('secret'), 'only stored if the user wants to');
+
+  getRow('API 키 저장').querySelector('input').click();
+  await until(() => window.localStorage.getItem('romajin:keys') === '{"claude":"secret"}');
+  getRow('API 키 저장').querySelector('input').click();
+  await until(() => window.localStorage.getItem('romajin:keys') === null);
+
+  type(getRow('번역 스타일').querySelector('select'), 'custom');
+  await until(() => dialog.querySelector('textarea'));
+  assert.ok(app.errors.every((error) => !error.includes('secret')));
+});

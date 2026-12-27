@@ -2,17 +2,14 @@ import './_settings-modal.scss'
 import React, { useEffect, useState } from 'react'
 import { StyleSettingModel, TextSize } from '@/models/StyleSettingModel'
 import { TranslateSettingModel } from '@/models/TranslateSettingModel'
-import { getLanguageNames, t } from '@/utils'
+import TranslationSettings from './TranslationSettings'
+import { t } from '@/utils'
 import { romajinService } from '@/services/romajin.service'
 import { settingService } from '@/services/setting.service'
 import { StatusName, statusService } from '@/services/status.service'
 import { KuroshiroMode, KuroshiroSettingModel, KuroshiroTo } from '@/models/KuroshiroSettingModel'
 
-const PROBLEMS: { name: StatusName, description: 'connectionHint' | 'restartHint' }[] = [
-  { name: 'dictionary', description: 'connectionHint' },
-  { name: 'translation', description: 'connectionHint' },
-  { name: 'look', description: 'restartHint' },
-]
+const PROBLEMS: StatusName[] = ['dictionary', 'translation', 'look']
 
 const STYLES = [
   { key: 'app', label: 'appStyle', description: 'appStyleDescription' },
@@ -28,7 +25,7 @@ export default function SettingModal() {
 
   const [, setStatusVersion] = useState(0)
   useEffect(() => statusService.subscribe(() => setStatusVersion((version) => version + 1)), [])
-  const problems = PROBLEMS.filter(({ name }) => statusService.get(name) && (name !== 'translation' || translate.active))
+  const problems = PROBLEMS.filter((name) => statusService.get(name) && (name !== 'translation' || translate.active))
 
   const updateTranslate = (changes: Partial<TranslateSettingModel>) => {
     settingService.setTranslatorSetting(changes)
@@ -58,11 +55,11 @@ export default function SettingModal() {
         <>
           <h2>{t('problems')}</h2>
           <div className='group' role='status'>
-            {problems.map(({ name, description }) => (
+            {problems.map((name) => (
               <div className='row' key={name}>
                 <div>
                   {t(`${name}Failed`)}
-                  <p className='description'>{t(description)}</p>
+                  <p className='description'>{t(statusService.getHint(name))}</p>
                 </div>
                 {name !== 'look' && (
                   <button type='button' disabled={statusService.get(name) === 'retrying'} onClick={() => romajinService.retryFailed()}>
@@ -88,17 +85,7 @@ export default function SettingModal() {
             onChange={(e) => updateTranslate({ active: e.target.checked })}
           />
         </label>
-        {translate.active && (
-          <label className='row'>
-            {t('targetLanguage')}
-            <select
-              value={translate.targetLanguage}
-              onChange={(e) => updateTranslate({ targetLanguage: e.target.value })}
-            >
-              {getLanguageNames().map(({ code, name }) => <option value={code} key={code}>{name}</option>)}
-            </select>
-          </label>
-        )}
+        {translate.active && <TranslationSettings setting={translate} onChange={updateTranslate} />}
       </div>
       <h2>{t('reading')}</h2>
       <div className='group'>

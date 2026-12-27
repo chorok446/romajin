@@ -15,7 +15,7 @@ This is a fork of [Richie-Z/romajin](https://github.com/Richie-Z/romajin), updat
 ### Lyrics
 
 - Furigana above the original kanji, or hiragana, katakana or romaji below each line
-- Optional translation above each line
+- Optional translation above each line, by Google Translate, or by Gemini, OpenAI or Claude with your own API key
 - Right-click a Japanese song title and choose **Show reading and translation** to see its reading and translation
 
 Readings come from a dictionary, so they can be wrong where a singer uses an unusual reading.
@@ -66,6 +66,7 @@ Open the profile menu and choose **Romajin Settings**. The extension uses Spotif
 | Setting | Description |
 | --- | --- |
 | Enabled | Turns the translation on or off |
+| Engine | Google Translate, Gemini, OpenAI or Claude |
 | Translate to | Language of the translation. Spotify's language by default |
 | Script | Hiragana, katakana or romaji |
 | Display | Shows the reading above the kanji or below the line |
@@ -76,7 +77,22 @@ Open the profile menu and choose **Romajin Settings**. The extension uses Spotif
 | Blur other lines | Blurs lines more the further they are from the current one |
 | Lyrics size | Size of the lyrics on the lyrics page |
 
-Lyric lines are sent to Google Translate when the translation is enabled. The dictionary is loaded from jsDelivr.
+When the translation is enabled, the lyrics are sent to the chosen engine. The dictionary is loaded from jsDelivr.
+
+### AI translation
+
+Gemini, OpenAI and Claude read the whole song before they translate it, so they usually sound more natural than Google Translate. Choose one under **Engine** and enter your API key. The settings link to the page where you can create one.
+
+| Setting | Description |
+| --- | --- |
+| Store the API key | Off by default, so the key is forgotten when Spotify closes. A stored key isn't encrypted, and other Spicetify extensions can read it |
+| Model | The first one is the cheapest |
+| Style | Literal, natural, emotional, meaning, or your own instructions |
+| Use Google if it fails | Off by default |
+| Save translations | Keeps translated songs on your computer, so that each is only paid for once |
+| Translate this song again | Asks for a new translation |
+
+The song title and artist are sent along with the lyrics. The provider charges you for the usage. Gemini also has a free tier, where Google uses what you send to improve its products.
 
 ## Troubleshooting
 
