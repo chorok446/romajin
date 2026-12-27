@@ -1,4 +1,4 @@
-export type TranslationHint = 'connectionHint' | 'keyMissingHint' | 'keyInvalidHint' | 'quotaHint' | 'serverHint' | 'answerHint'
+export type TranslationHint = 'connectionHint' | 'keyMissingHint' | 'keyInvalidHint' | 'quotaHint' | 'serverHint' | 'busyHint' | 'answerHint'
 
 export class TranslationError extends Error {
   public constructor(

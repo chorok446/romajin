@@ -124,6 +124,14 @@ test('the settings dialog sets up an AI engine', async (t) => {
   assert.equal(app.aiRequests[0].headers['x-api-key'], 'secret');
   assert.ok(!JSON.stringify({ ...window.localStorage }).includes('secret'), 'only stored if the user wants to');
 
+  // The test only asks once, so that the user gets an answer soon.
+  await until(() => !getRow('API 키').querySelector('button').disabled && app.translations()[0] === 'AI:夢を見る');
+  const count = app.aiRequests.length;
+  app.aiReplies = [{ status: 529 }];
+  getRow('API 키').querySelector('button').click();
+  await until(() => getRow('API 키').textContent.includes('몰려 있습니다'));
+  assert.equal(app.aiRequests.length, count + 1);
+
   getRow('API 키 저장').querySelector('input').click();
   await until(() => window.localStorage.getItem('romajin:keys') === '{"claude":"secret"}');
   getRow('API 키 저장').querySelector('input').click();

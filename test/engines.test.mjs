@@ -150,3 +150,12 @@ test('tells while an engine is working on the shown song', async (t) => {
   await until(() => app.notifications.length);
   await until(() => getProgress() === '');
 });
+
+test('recommends another model when one is overloaded', async (t) => {
+  const app = await start(t, withEngine('gemini'));
+  app.aiReplies = [{ status: 503 }, { status: 503 }];
+  app.showLyrics(LINES);
+  await until(() => app.notifications.length);
+  assert.match(app.notifications[0], /몰려 있습니다. 다른 모델/);
+  assert.equal(app.aiRequests.length, 2);
+});

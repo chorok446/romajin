@@ -19,7 +19,7 @@ type AiApi = {
 }
 
 /** Models think for a while before they answer. */
-const TIMEOUT_MS = 90_000;
+const TIMEOUT_MS = 60_000;
 const MAX_OUTPUT_TOKENS = 16_000;
 
 const SCHEMA = {
@@ -141,6 +141,8 @@ async function toError(name: string, res: Response): Promise<TranslationError> {
   // Gemini uses 400 for an invalid key.
   if (status === 401 || status === 403 || details.includes('API_KEY_INVALID')) return new TranslationError(message, 'keyInvalidHint', false);
   if (status === 429) return new TranslationError(message, 'quotaHint', true);
+  // Claude uses 529. Popular models can be like this for hours, while others work.
+  if (status === 503 || status === 529) return new TranslationError(message, 'busyHint', true);
   return new TranslationError(message, 'serverHint', status === 408 || status === 409 || status >= 500);
 }
 
@@ -155,10 +157,10 @@ function parseAnswer(answer: string | undefined, texts: string[]): string[] | un
 }
 
 /** @returns The translations of `song.texts`, in the same order. */
-export async function requestAi(engine: AiEngine, key: string, song: Song, setting: TranslateSettingModel, signal: AbortSignal): Promise<string[]> {
+export async function requestAi(engine: AiEngine, key: string, song: Song, setting: TranslateSettingModel, signal: AbortSignal, timeoutMs = TIMEOUT_MS): Promise<string[]> {
   const { toRequest, getAnswer } = APIS[engine];
   const { url, headers, body } = toRequest(setting.models[engine], key, getSystemPrompt(setting), getPrompt(song));
-  const timeout = AbortSignal.timeout(TIMEOUT_MS);
+  const timeout = AbortSignal.timeout(timeoutMs);
   let response: any;
   try {
     const res = await fetch(url, {
@@ -172,7 +174,7 @@ export async function requestAi(engine: AiEngine, key: string, song: Song, setti
     response = await res.json();
   } catch (e) {
     // Trying again would be paid for again.
-    if (timeout.aborted && !signal.aborted) throw new TranslationError(`${engine} took too long`, 'serverHint', false);
+    if (timeout.aborted && !signal.aborted) throw new TranslationError(`${engine} took too long`, 'busyHint', false);
     throw e;
   }
   signal.throwIfAborted();

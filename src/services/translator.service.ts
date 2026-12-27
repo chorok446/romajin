@@ -11,6 +11,8 @@ import { translationStoreService } from "./translation-store.service";
 const GOOGLE_RETRY_DELAYS_MS = [1000, 4000];
 /** Only one, because every answer costs something. */
 const AI_RETRY_DELAYS_MS = [2000];
+/** The user is watching, and a short text only takes a few seconds. */
+const TEST_TIMEOUT_MS = 20_000;
 const TEST_TEXT = '夢を見る';
 
 /** The user turned the translation off or changed how to translate in the meantime. */
@@ -98,11 +100,12 @@ export class TranslatorService {
     });
   }
 
-  /** Tries the chosen AI engine with a short text, without falling back to Google. */
+  /** Tries the chosen AI engine once with a short text, without falling back to Google. */
   public async test(): Promise<string> {
     const setting = settingService.getTranslatorSetting();
     const song = { lines: [TEST_TEXT], texts: [TEST_TEXT] };
-    return (await this.askAi(setting.engine as AiEngine, song, setting, new AbortController().signal))[0];
+    const engine = setting.engine as AiEngine;
+    return (await requestAi(engine, this.getApiKey(engine), song, setting, new AbortController().signal, TEST_TIMEOUT_MS))[0];
   }
 
   /** Keeps the status up to date, unless the task already reported a failure itself. */
@@ -132,9 +135,14 @@ export class TranslatorService {
   }
 
   private async askAi(engine: AiEngine, song: Song, setting: TranslateSettingModel, signal: AbortSignal): Promise<string[]> {
+    const key = this.getApiKey(engine);
+    return this.retry(() => requestAi(engine, key, song, setting, signal), AI_RETRY_DELAYS_MS, signal);
+  }
+
+  private getApiKey(engine: AiEngine): string {
     const key = settingService.getApiKey(engine);
     if (!key) throw new TranslationError(`No API key for ${AI_ENGINES[engine].name}`, 'keyMissingHint', false);
-    return this.retry(() => requestAi(engine, key, song, setting, signal), AI_RETRY_DELAYS_MS, signal);
+    return key;
   }
 
   private retry<T>(task: () => Promise<T>, delays: number[], signal: AbortSignal): Promise<T> {
