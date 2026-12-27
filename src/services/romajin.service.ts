@@ -29,7 +29,7 @@ type Conversion = { value?: string, failed?: boolean }
 type Line = { line: HTMLElement, original: HTMLElement, text: string, isJapanese: boolean }
 
 /** Songs that an AI engine translates, by their lines. */
-type SongStates = Map<string, { failed: boolean, song: Song }>
+type SongStates = Map<string, { failed: boolean, isRequesting: boolean, song: Song }>
 
 const getSongKey = ({ lines }: Song) => JSON.stringify(lines);
 
@@ -87,9 +87,14 @@ export class RomajinService {
   private readonly readings = new ConversionCache();
   private readonly translations = new ConversionCache();
   private songs: SongStates = new Map();
+  /** Tells that an AI engine is working, which takes a few seconds. */
+  private readonly progress = document.createElement('div');
 
   public init() {
     this.initContextMenu()
+    this.progress.className = 'romajin-progress';
+    this.progress.setAttribute('role', 'status');
+    document.body.append(this.progress);
 
     // Spotify remounts a line whenever it becomes (in)active. Observer callbacks run before
     // the next paint, so cached lines are restored without flickering.
@@ -151,6 +156,7 @@ export class RomajinService {
     */
   public renderLyric(isRequested = false): void {
     const lines = this.getLines();
+    this.renderProgress(lines);
     if (lines.length === 0) return;
 
     const kuroshiroSetting = settingService.getKuroshiroSetting();
@@ -173,6 +179,15 @@ export class RomajinService {
     if (!active) return;
     if (engine === 'google') this.loadTranslations(this.translations.addMissing(japanese));
     else this.getSongs(lines).forEach((song) => this.loadSong(song, isRequested));
+  }
+
+  /** Only touches the DOM when something changed, like renderSub(). */
+  private renderProgress(lines: Line[]) {
+    const isShown = settingService.getTranslatorSetting().active
+      && [...this.songs.values()].some(({ isRequesting }) => isRequesting)
+      && this.getSongs(lines).some((song) => this.songs.get(getSongKey(song))?.isRequesting);
+    const text = isShown ? t('translating') : '';
+    if (this.progress.textContent !== text) this.progress.textContent = text;
   }
 
   private getLines(): Line[] {
@@ -280,7 +295,7 @@ export class RomajinService {
     const { songs } = this;
     const key = getSongKey(song);
     if (songs.has(key) || song.texts.every((text) => this.translations.get(text) !== undefined)) return;
-    const state = { failed: false, song };
+    const state = { failed: false, isRequesting: false, song };
     songs.set(key, state);
     try {
       let result = await translatorService.getSaved(song);
@@ -297,7 +312,9 @@ export class RomajinService {
           }
         }
         if (songs !== this.songs) return;
-        result = await translatorService.translateSong(song);
+        state.isRequesting = true;
+        this.renderLyric();
+        result = await translatorService.translateSong(song).finally(() => { state.isRequesting = false });
       }
       // The settings changed, so this isn't what the user wants anymore.
       if (songs !== this.songs) return;

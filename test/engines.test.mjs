@@ -128,3 +128,25 @@ test('drops the answer when the engine changes meanwhile', async (t) => {
   assert.equal(app.translations()[0], 'T:夢を見る');
   assert.deepEqual(app.errors, []);
 });
+
+test('tells while an engine is working on the shown song', async (t) => {
+  const app = await start(t, withEngine('gemini'));
+  const getProgress = () => app.document.querySelector('.romajin-progress').textContent;
+  app.delay = 1000;
+  app.showLyrics(LINES);
+  await sleep(200);
+  assert.equal(getProgress(), '');
+  await until(() => getProgress() === '번역하는 중…');
+  app.document.getElementById('page').innerHTML = '';
+  await until(() => getProgress() === '');
+  app.showLyrics(LINES);
+  await until(() => getProgress() !== '');
+  await until(() => app.translations().length);
+  assert.equal(getProgress(), '');
+
+  app.aiReplies = [{ status: 401 }];
+  app.showLyrics(['空が高い']);
+  await until(() => getProgress() !== '');
+  await until(() => app.notifications.length);
+  await until(() => getProgress() === '');
+});

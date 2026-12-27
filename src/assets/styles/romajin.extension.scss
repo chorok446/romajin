@@ -492,3 +492,21 @@
     }
   }
 }
+
+.romajin-progress {
+  position: fixed;
+  z-index: 10;
+  bottom: 120px;
+  left: 50%;
+  translate: -50% 0;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(44, 44, 46, 0.92);
+  color: #fff;
+  font-size: 13px;
+  pointer-events: none;
+
+  &:empty {
+    display: none;
+  }
+}

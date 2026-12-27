@@ -120,7 +120,7 @@ function AiSettings({ engine, setting, onChange }: Props & { engine: AiEngine })
       <input type='checkbox' role='switch' checked={setting[key]} onChange={(e) => onChange({ [key]: e.target.checked })} />
     </label>
   )
-  const renderAction = (key: 'translateAgain' | 'deleteSaved', label: 'retry' | 'deleteButton', onClick: () => void) => (
+  const renderAction = (key: 'translateAgain' | 'deleteSaved', label: 'translateButton' | 'deleteButton', onClick: () => void) => (
     <div className='row'>
       <div>
         {t(key)}
@@ -162,7 +162,7 @@ function AiSettings({ engine, setting, onChange }: Props & { engine: AiEngine })
       )}
       {renderSwitch('fallback')}
       {renderSwitch('save')}
-      {renderAction('translateAgain', 'retry', async () => {
+      {renderAction('translateAgain', 'translateButton', async () => {
         if (!await romajinService.translateAgain()) Spicetify.showNotification(t('noLyrics'))
       })}
       {renderAction('deleteSaved', 'deleteButton', async () => {
