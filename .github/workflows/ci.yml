@@ -54,7 +54,15 @@ jobs:
       - name: Run install.ps1 twice
         run: |
           $server = Start-Process -PassThru python '-m http.server 8000 --bind 127.0.0.1'
-          Start-Sleep 3
+          # Starting takes a few seconds, sometimes more.
+          $ProgressPreference = 'SilentlyContinue'
+          foreach ($attempt in 1..60) {
+            try { iwr -useb -TimeoutSec 5 http://127.0.0.1:8000/package.json | Out-Null; break }
+            catch {
+              if ($attempt -eq 60 -or $server.HasExited) { throw "The local server did not start: $_" }
+              Start-Sleep 1
+            }
+          }
           $url = 'https://github.com/chorok446/romajin/releases/latest/download/romajin.js'
           $script = Get-Content -Raw -Encoding UTF8 install.ps1
           if (-not $script.Contains($url)) { throw 'The download URL in install.ps1 has changed' }
