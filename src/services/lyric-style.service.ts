@@ -1,5 +1,6 @@
 import { NATIVE_BUTTONS, PlayerPanel, getNativeButton } from '@/components/PlayerPanel';
 import { settingService } from './setting.service';
+import { statusService } from './status.service';
 import { LYRICS_SELECTOR, isOutsidePlayer, keepLyricsPosition, observeLyrics } from '@/utils';
 
 const SCROLL_IDLE_MS = 2500;
@@ -154,6 +155,7 @@ export class LyricStyleService {
       this.panel.element.remove();
       this.cinemaPage.remove();
       ['data-romajin-player', 'data-romajin-cinema', 'data-romajin-sidebar'].forEach((name) => document.documentElement.removeAttribute(name));
+      statusService.fail('look');
     }
   }
 

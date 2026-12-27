@@ -2,6 +2,7 @@ import { LYRICS_SELECTOR, getContextText, hasKana, isJapanese, keepLyricsPositio
 import { kuroshiroService } from "./kuroshiro.service";
 import { CancelledError, translatorService } from "./translator.service";
 import { settingService } from "./setting.service";
+import { statusService } from "./status.service";
 import { TRANSLATE_ICON } from "@/constants/TRANSLATE_ICON";
 import ContextNotification from "@/components/ContextNotification";
 import React from "react";
@@ -77,12 +78,19 @@ export class RomajinService {
         cache.trim();
       });
     })
-    window.addEventListener('online', () => {
-      this.readings.removeFailed();
-      this.translations.removeFailed();
-      this.renderLyric();
-    });
+    window.addEventListener('online', () => this.retryFailed());
     this.renderLyric()
+  }
+
+  /** Tries everything again that failed. */
+  public retryFailed() {
+    this.readings.removeFailed();
+    this.translations.removeFailed();
+    this.renderLyric();
+    // Without lyrics on the page nothing has started. The dictionary can be loaded anyway, and
+    // whether translations work again shows with the next song.
+    if (statusService.get('dictionary') === 'failed') kuroshiroService.init().catch((e) => console.error('[romajin]', e));
+    if (statusService.get('translation') === 'failed') statusService.clear('translation');
   }
 
   /**

@@ -2,6 +2,7 @@ import { retry } from "@/utils";
 import { KuroshiroBuilder } from "@/utils/kuromojiBuilder";
 import { KuroshiroSettingModel } from "@/models/KuroshiroSettingModel";
 import { settingService } from "./setting.service";
+import { statusService } from "./status.service";
 
 const RETRY_DELAYS_MS = [1000, 5000];
 
@@ -15,7 +16,11 @@ export class KuroshiroService {
   public init(): Promise<Kuroshiro> {
     if (!this.kuroshiro) {
       this.kuroshiro = retry(() => new KuroshiroBuilder().createKuroshiro(), RETRY_DELAYS_MS);
-      this.kuroshiro.catch(() => { this.kuroshiro = null });
+      statusService.start('dictionary');
+      this.kuroshiro.then(() => statusService.clear('dictionary'), () => {
+        this.kuroshiro = null;
+        statusService.fail('dictionary');
+      });
     }
     return this.kuroshiro;
   }

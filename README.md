@@ -80,6 +80,8 @@ Lyric lines are sent to Google Translate when the translation is enabled. The di
 
 ## Troubleshooting
 
+**No readings or translations**: Open **Romajin Settings**. If something could not be loaded, it is listed at the top with a button to try again.
+
 **"Couldn't load the lyrics for this song"**: Spotify sometimes limits how often lyrics can be requested, for example after many restarts. Wait a while and try again.
 
 ## Development

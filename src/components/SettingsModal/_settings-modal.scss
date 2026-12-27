@@ -63,6 +63,31 @@
       background: #2c2c2e;
     }
   }
+
+  .row > button {
+    flex: none;
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.1);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    &:focus-visible {
+      outline: 2px solid #fff;
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
+
   input[role="switch"] {
     appearance: none;
     flex: none;

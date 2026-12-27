@@ -1,5 +1,6 @@
 import { retry } from "@/utils";
 import { settingService } from "./setting.service";
+import { statusService } from "./status.service";
 
 // Sends `access-control-allow-origin: *`, so no CORS proxy is needed.
 const ENDPOINT = 'https://translate.googleapis.com/translate_a/t?client=gtx&sl=ja';
@@ -50,16 +51,28 @@ export class TranslatorService {
    * @returns The translations, in the same order as the input. Rejects with a CancelledError when
    * the settings change, so that nothing is sent anymore that the user didn't agree to.
    */
-  public translate(texts: string[]): Promise<string[]> {
+  public async translate(texts: string[]): Promise<string[]> {
     const setting = settingService.getTranslatorSetting();
     this.setting = JSON.stringify(setting);
     const { signal } = this.controller;
-    return retry(
-      () => this.request(texts, setting.targetLanguage, signal),
-      RETRY_DELAYS_MS,
-      (e) => !signal.aborted && !(e instanceof PermanentError),
-      signal,
-    ).catch((e) => { throw signal.aborted ? signal.reason : e });
+    statusService.start('translation');
+    try {
+      const translations = await retry(
+        () => this.request(texts, setting.targetLanguage, signal),
+        RETRY_DELAYS_MS,
+        (e) => !signal.aborted && !(e instanceof PermanentError),
+        signal,
+      );
+      statusService.clear('translation');
+      return translations;
+    } catch (e) {
+      if (signal.aborted) {
+        statusService.clear('translation');
+        throw signal.reason;
+      }
+      statusService.fail('translation');
+      throw e;
+    }
   }
 
   private async request(texts: string[], targetLanguage: string, signal: AbortSignal): Promise<string[]> {

@@ -82,7 +82,7 @@ export async function start(t, { storage = {}, dictionary = true, locale = 'ko' 
     PopupModal: { display: ({ content }) => { app.modal = content } },
     Menu: { Item: class { constructor(name, enabled, open) { app.openSettings = open } register() { } } },
     ContextMenu: { Item: class { constructor(name, open, isShown) { app.contextMenu = { open, isShown } } register() { } deregister() { } } },
-    showNotification: (content) => app.notifications.push(renderToStaticMarkup(content)),
+    showNotification: (content) => app.notifications.push(typeof content === 'string' ? content : renderToStaticMarkup(content)),
     Player: {
       data: { item: { name: 'Song' } },
       addEventListener: (type, listener) => (listeners[type] ??= []).push(listener),
