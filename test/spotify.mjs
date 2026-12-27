@@ -28,7 +28,7 @@ export async function start(t, { storage = {}, dictionary = true, locale = 'ko' 
 
   const app = {
     window, document, errors, locale,
-    requests: [], statuses: [], notifications: [], volumeReads: 0, position: 10, shuffle: false,
+    requests: [], languages: [], delay: 0, statuses: [], notifications: [], volumeReads: 0, position: 10, shuffle: false,
     set(key, value) {
       window.localStorage.setItem(`romajin:${key}`, JSON.stringify(value));
       window.dispatchEvent(new window.Event('romajin:settings'));
@@ -63,6 +63,8 @@ export async function start(t, { storage = {}, dictionary = true, locale = 'ko' 
   window.fetch = async (url, { body }) => {
     const texts = [...body].map(([, text]) => text);
     app.requests.push(texts);
+    app.languages.push(new URL(url).searchParams.get('tl'));
+    await sleep(app.delay);
     const status = app.statuses.shift() ?? 200;
     return { ok: status === 200, status, json: async () => texts.map((text) => `T:${text}`) };
   };

@@ -3,6 +3,8 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { test } from 'node:test';
 import { start, until } from './spotify.mjs';
 
+const block = (lines) => `<div style="--lyrics-color-active: red">${lines.map((line) => `<div dir="auto"><div>${line}</div></div>`).join('')}</div>`;
+
 test('translates and reads only Japanese lines', async (t) => {
   const app = await start(t);
   app.showLyrics(['夢を見る', 'Hello！', '夢', '별이 빛나★', 'Go →']);
@@ -107,4 +109,56 @@ test('ignores changes that have nothing to do with the lyrics', async (t) => {
   renders = 0;
   await sleep(700);
   assert.equal(renders, 0);
+});
+
+test('sends nothing anymore once the translation is turned off', async (t) => {
+  const app = await start(t);
+  app.statuses = [503];
+  app.showLyrics(['夢を見る']);
+  await until(() => app.requests.length === 1);
+  app.set('translator', { active: false });
+  await sleep(1300);
+  assert.equal(app.requests.length, 1);
+  assert.deepEqual(app.errors, []);
+  app.set('translator', { active: true });
+  await until(() => app.translations().length);
+});
+
+test('stops long lyrics halfway when the language changes', async (t) => {
+  const app = await start(t);
+  app.delay = 100;
+  app.showLyrics(Array.from({ length: 250 }, (_, i) => `あ${i}`));
+  await sleep(150);
+  assert.equal(app.requests.length, 2, 'one request at a time');
+  app.set('translator', { targetLanguage: 'en' });
+  await until(() => app.translations().length === 250);
+  assert.deepEqual(app.languages, ['ko', 'ko', 'en', 'en', 'en']);
+});
+
+test('tells apart the songs of different blocks', async (t) => {
+  const app = await start(t);
+  app.document.getElementById('page').innerHTML = block(['夢を見る', '空']) + block(['你好世界']) + block(['空']);
+  await until(() => app.readings().length);
+  assert.deepEqual(app.requests, [['夢を見る', '空']]);
+  assert.deepEqual(app.readings(), ['romaji:夢を見る', 'romaji:空', 'romaji:空']);
+});
+
+test('only loads the dictionary for Japanese lyrics', async (t) => {
+  const app = await start(t, { dictionary: false });
+  app.showLyrics(['Hello', '你好世界']);
+  await sleep(200);
+  assert.equal(app.document.querySelectorAll('script').length, 0);
+  assert.deepEqual(app.errors, []);
+});
+
+test('the notification does not wait for a slow dictionary', async (t) => {
+  const app = await start(t);
+  app.window.Kuroshiro.default.prototype.init = () => new Promise(() => { });
+  app.document.body.insertAdjacentHTML('beforeend', '<div class="main-entityHeader-title" data-context-menu-open="true">夢</div>');
+  app.contextMenu.isShown();
+  await app.contextMenu.open();
+  assert.match(app.notifications[0], /T:夢/);
+  app.set('translator', { active: false });
+  await app.contextMenu.open();
+  assert.match(app.notifications[1], /잠시 후/);
 });

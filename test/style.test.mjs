@@ -92,14 +92,24 @@ test('only scrolling the lyrics brings sung lines back', async (t) => {
   assert.ok(root.hasAttribute('data-romajin-scrolling'));
 
   root.removeAttribute('data-romajin-scrolling');
-  const scrollbar = app.document.getElementById('page').appendChild(app.document.createElement('div'));
-  scrollbar.className = 'os-scrollbar';
+  const addScrollbar = (id) => {
+    const scrollbar = app.document.getElementById(id).appendChild(app.document.createElement('div'));
+    scrollbar.className = 'os-scrollbar';
+    return scrollbar;
+  };
+  const other = addScrollbar('list');
+  other.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+  other.dispatchEvent(new Event('pointerup', { bubbles: true }));
+  assert.ok(!root.hasAttribute('data-romajin-scrolling'), 'another scrollbar');
+  const scrollbar = addScrollbar('page');
   scrollbar.dispatchEvent(new Event('pointerdown', { bubbles: true }));
   await sleep(2700);
   assert.ok(root.hasAttribute('data-romajin-scrolling'), 'while dragging');
   scrollbar.dispatchEvent(new Event('pointerup', { bubbles: true }));
   await sleep(2700);
   assert.ok(!root.hasAttribute('data-romajin-scrolling'), 'after dragging');
+  scrollbar.dispatchEvent(new Event('pointercancel', { bubbles: true }));
+  assert.ok(!root.hasAttribute('data-romajin-scrolling'), 'after a later event');
 });
 
 test('follows lines that only change their class', async (t) => {
@@ -152,4 +162,27 @@ test('the current line stays in place when translations arrive', async (t) => {
   await until(() => app.translations().length === 5);
   assert.equal(getTop(), 50);
   assert.equal(scrollTop, 190);
+});
+
+test('cleans up when Spotify reuses the lyrics page', async (t) => {
+  const app = await start(t);
+  app.showLyrics(LINES);
+  await until(() => app.document.querySelector('.romajin-player'));
+  const page = app.document.querySelector('[data-romajin-page]');
+  page.removeAttribute('style');
+  page.append(app.document.createElement('p'));
+  await until(() => !app.document.querySelector('.romajin-player'));
+  assert.equal(app.document.querySelector('[data-romajin-page]'), null);
+  assert.ok(!app.document.documentElement.hasAttribute('data-romajin-lyrics'));
+});
+
+test('only loads the cover while the look needs it', async (t) => {
+  const app = await start(t, { storage: { 'romajin:style': '{"lyrics":false}' } });
+  let images = 0;
+  app.window.Image = class { decode() { images += 1; return new Promise(() => { }) } };
+  app.window.Spicetify.Player.data.item.images = [{ url: 'https://example.invalid/a' }];
+  app.fire('songchange');
+  assert.equal(images, 0);
+  app.set('style', {});
+  assert.equal(images, 1);
 });

@@ -10,19 +10,20 @@ export class SettingService {
   private readonly styleSettingKey: string = "romajin:style"
 
   public getTranslatorSetting(): TranslateSettingModel {
-    const { active, targetLanguage } = this.read<TranslateSettingModel>(this.translatorSettingKey);
+    const { active = true, targetLanguage } = this.read<TranslateSettingModel>(this.translatorSettingKey) ?? { active: false };
     return {
-      active: typeof active === 'boolean' ? active : true,
+      // Lyrics are sent to Google, so if it's unclear what the user chose, better not.
+      active: active === true,
       targetLanguage: targetLanguage && LANGUAGES.includes(targetLanguage) ? targetLanguage : getDefaultTargetLanguage(),
     }
   }
 
   public setTranslatorSetting(changes: Partial<TranslateSettingModel>) {
-    this.write(this.translatorSettingKey, changes)
+    this.write(this.translatorSettingKey, { active: this.getTranslatorSetting().active, ...changes })
   }
 
   public getKuroshiroSetting(): KuroshiroSettingModel {
-    const { to, mode } = this.read<KuroshiroSettingModel>(this.kuroshiroSettingKey);
+    const { to, mode } = this.read<KuroshiroSettingModel>(this.kuroshiroSettingKey) ?? {};
     return {
       to: Object.values<unknown>(KuroshiroTo).includes(to) ? to! : 'romaji',
       mode: Object.values<unknown>(KuroshiroMode).includes(mode) ? mode! : 'spaced',
@@ -34,7 +35,7 @@ export class SettingService {
   }
 
   public getStyleSetting(): StyleSettingModel {
-    const stored = this.read<StyleSettingModel>(this.styleSettingKey);
+    const stored = this.read<StyleSettingModel>(this.styleSettingKey) ?? {};
     const isOn = (key: keyof StyleSettingModel) => stored[key] !== false;
     return { app: isOn('app'), lyrics: isOn('lyrics'), hideSung: isOn('hideSung'), blur: isOn('blur') }
   }
@@ -43,13 +44,13 @@ export class SettingService {
     this.write(this.styleSettingKey, changes)
   }
 
-  /** The stored values, which can be missing or invalid. */
-  private read<T>(key: string): Partial<T> {
+  /** @returns The stored values, which can be missing or invalid, or null if they aren't readable. */
+  private read<T>(key: string): Partial<T> | null {
     try {
       const data = JSON.parse(localStorage.getItem(key) ?? '{}');
-      return data && typeof data === 'object' ? data : {};
+      return data && typeof data === 'object' && !Array.isArray(data) ? data : null;
     } catch {
-      return {};
+      return null;
     }
   }
 

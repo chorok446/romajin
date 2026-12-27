@@ -3,6 +3,7 @@ import { LANGUAGES } from '@/constants/LANGUAGES';
 const en = {
   settings: 'Romajin Settings',
   contextMenu: 'Show reading and translation',
+  notReady: 'Not available yet. Try again in a moment.',
   translation: 'Translation',
   enabled: 'Enabled',
   enabledDescription: 'Shows a translation above each line. Lyrics are sent to Google Translate.',
@@ -42,6 +43,7 @@ type Messages = typeof en;
 const ko: Messages = {
   settings: 'Romajin 설정',
   contextMenu: '읽는 법과 번역 보기',
+  notReady: '아직 불러오지 못했습니다. 잠시 후 다시 시도하세요.',
   translation: '번역',
   enabled: '번역 사용',
   enabledDescription: '가사 위에 번역을 표시합니다. 가사는 Google 번역으로 전송됩니다.',
@@ -79,6 +81,7 @@ const ko: Messages = {
 const ja: Messages = {
   settings: 'Romajin 設定',
   contextMenu: '読み方と翻訳を表示',
+  notReady: 'まだ読み込めていません。しばらくしてからもう一度お試しください。',
   translation: '翻訳',
   enabled: '翻訳を表示',
   enabledDescription: '歌詞の上に翻訳を表示します。歌詞は Google 翻訳に送信されます。',

@@ -11,7 +11,22 @@ const MAX_BATCH_LENGTH = 4000;
 /** An answer that would be the same the next time. */
 class PermanentError extends Error { }
 
+/** The user turned the translation off or chose another language in the meantime. */
+export class CancelledError extends Error { }
+
 export class TranslatorService {
+  private controller = new AbortController();
+  /** The setting that running requests were started with. */
+  private setting = '';
+
+  public constructor() {
+    // Registered before the listener that renders the lyrics, which may start new requests.
+    window.addEventListener('romajin:settings', () => {
+      if (JSON.stringify(settingService.getTranslatorSetting()) === this.setting) return;
+      this.controller.abort(new CancelledError());
+      this.controller = new AbortController();
+    });
+  }
 
   /** Splits texts into batches for translate(). Most songs fit into one. */
   public toBatches(texts: string[]): string[][] {
@@ -32,18 +47,27 @@ export class TranslatorService {
 
   /**
    * Translates Japanese texts to the target language in a single request.
-   * @returns The translations, in the same order as the input.
+   * @returns The translations, in the same order as the input. Rejects with a CancelledError when
+   * the settings change, so that nothing is sent anymore that the user didn't agree to.
    */
   public translate(texts: string[]): Promise<string[]> {
-    const { targetLanguage } = settingService.getTranslatorSetting();
-    return retry(() => this.request(texts, targetLanguage), RETRY_DELAYS_MS, (e) => !(e instanceof PermanentError));
+    const setting = settingService.getTranslatorSetting();
+    this.setting = JSON.stringify(setting);
+    const { signal } = this.controller;
+    return retry(
+      () => this.request(texts, setting.targetLanguage, signal),
+      RETRY_DELAYS_MS,
+      (e) => !signal.aborted && !(e instanceof PermanentError),
+      signal,
+    ).catch((e) => { throw signal.aborted ? signal.reason : e });
   }
 
-  private async request(texts: string[], targetLanguage: string): Promise<string[]> {
+  private async request(texts: string[], targetLanguage: string, signal: AbortSignal): Promise<string[]> {
     const res = await fetch(`${ENDPOINT}&tl=${encodeURIComponent(targetLanguage)}`, {
       method: 'POST',
       body: new URLSearchParams(texts.map((text) => ['q', text])),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      // Missing in the types of this TypeScript version.
+      signal: (AbortSignal as any).any([signal, AbortSignal.timeout(TIMEOUT_MS)]),
     });
     if (!res.ok) {
       const message = `Google Translate responded with ${res.status}`;
@@ -51,6 +75,7 @@ export class TranslatorService {
     }
 
     const translations = await res.json();
+    signal.throwIfAborted();
     if (!Array.isArray(translations) || translations.length !== texts.length || !translations.every((val) => typeof val === 'string')) {
       throw new PermanentError('Unexpected Google Translate response');
     }

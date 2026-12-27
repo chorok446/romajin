@@ -6,8 +6,12 @@ import { start, until } from './spotify.mjs';
 test('replaces broken settings with the defaults', async (t) => {
   const app = await start(t, { storage: { 'romajin:translator': '{broken', 'romajin:kuroshiro': '{"to":"klingon"}', 'romajin:style': 'null' } });
   app.showLyrics(['夢を見る']);
-  await until(() => app.translations().length && app.readings().length);
+  await until(() => app.readings().length);
   assert.deepEqual(app.readings(), ['romaji:夢を見る']);
+  // The user may have turned the translation off, which sends lyrics to Google.
+  assert.deepEqual(app.requests, []);
+  app.set('translator', { targetLanguage: 'en' });
+  await until(() => app.translations().length);
 });
 
 test('the settings dialog only stores what the user changes', async (t) => {

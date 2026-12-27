@@ -80,13 +80,19 @@ export class LyricStyleService {
     document.addEventListener('wheel', ({ target }) => {
       if (target instanceof Element && target.closest(LYRICS_SELECTOR)) showAll();
     }, { passive: true });
+    let isDragging = false;
     document.addEventListener('pointerdown', ({ target }) => {
-      const isScrollbar = target instanceof Element && target.closest('.os-scrollbar') && !target.closest('.Root__nav-bar, .Root__right-sidebar');
-      if (!isScrollbar || !root.hasAttribute('data-romajin-lyrics')) return;
+      // Scrollbars are next to what they scroll.
+      const scrolled = target instanceof Element ? target.closest('.os-scrollbar')?.parentElement : null;
+      if (!scrolled?.querySelector(`${LYRICS_SELECTOR}[data-romajin-page]`)) return;
+      isDragging = true;
       clearTimeout(timer);
       root.toggleAttribute('data-romajin-scrolling', true);
-      ['pointerup', 'pointercancel'].forEach((type) => document.addEventListener(type, showAll, { once: true }));
     }, { capture: true });
+    ['pointerup', 'pointercancel'].forEach((type) => document.addEventListener(type, () => {
+      if (isDragging) showAll();
+      isDragging = false;
+    }, { capture: true }));
     document.addEventListener('keydown', ({ key, target }) => {
       const isTyping = target instanceof Element && target.matches('input, textarea, select, [contenteditable="true"]');
       if (SCROLL_KEYS.includes(key) && !isTyping && root.hasAttribute('data-romajin-lyrics')) showAll();
@@ -149,6 +155,9 @@ export class LyricStyleService {
     * restored on startup.
     */
   private updateCover() {
+    // Only the lyrics page and the panels next to it show the cover.
+    if (!this.enabled) return;
+
     // Urls are either spotify:image:<id> or https on one of several image hosts.
     const images = (Spicetify.Player.data?.item as { images?: { url: string, label: string }[] } | undefined)?.images;
     const url = (images?.find(({ label }) => label === 'xlarge') ?? images?.[0])?.url
@@ -178,17 +187,20 @@ export class LyricStyleService {
   private mountPanel() {
     const pages = [...document.querySelectorAll<HTMLElement>(LYRICS_SELECTOR)].filter(({ firstElementChild: first }) =>
       first?.tagName === 'DIV' && (!first.hasChildNodes() || first === this.panel.element.parentElement));
+    // Spotify can reuse the elements of a page for something else.
+    document.querySelectorAll<HTMLElement>('[data-romajin-page]').forEach((page) => {
+      if (!pages.includes(page)) delete page.dataset.romajinPage;
+    });
     pages.forEach((page) => { page.dataset.romajinPage = '' });
     document.documentElement.toggleAttribute('data-romajin-lyrics', pages.length > 0);
 
-    if (!this.enabled) {
+    // Always the same page if there are several, so that they don't take the panel from each other.
+    const page = pages[pages.length - 1];
+    if (!this.enabled || !page) {
       this.panel.element.remove();
       return;
     }
-
-    // Always the same page if there are several, so that they don't take the panel from each other.
-    const page = pages[pages.length - 1];
-    if (!page || page.contains(this.panel.element)) return;
+    if (page.contains(this.panel.element)) return;
     page.firstElementChild!.append(this.panel.element);
     this.panel.refresh();
   }

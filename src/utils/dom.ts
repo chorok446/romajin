@@ -16,16 +16,17 @@ function affectsLyrics({ target, addedNodes }: MutationRecord): boolean {
     && (node.matches(LYRICS_SELECTOR) || node.querySelector(LYRICS_SELECTOR) !== null));
 }
 
-/**
- * Calls back before the next paint when lyrics change. Other changes, like scrolling through a
- * playlist, are frequent and only lead to an occasional call, in case one did affect the lyrics.
- */
-export function observeLyrics(callback: () => void) {
+const lyricsCallbacks: (() => void)[] = [];
+
+function startObservingLyrics() {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const run = () => {
     clearTimeout(timer);
     timer = undefined;
-    callback();
+    lyricsCallbacks.forEach((callback) => {
+      // One feature shouldn't take the others with it.
+      try { callback() } catch (e) { console.error('[romajin]', e) }
+    });
   };
   new MutationObserver((records) => {
     const relevant = records.filter(isOutsidePlayer);
@@ -33,6 +34,15 @@ export function observeLyrics(callback: () => void) {
     // Classes change all the time, for example while hovering over a list.
     else if (relevant.some(({ type }) => type !== 'attributes')) timer ??= setTimeout(run, FALLBACK_MS);
   }).observe(document.body, { childList: true, subtree: true, characterData: true, attributeFilter: ['class'] });
+}
+
+/**
+ * Calls back before the next paint when lyrics change. Other changes, like scrolling through a
+ * playlist, are frequent and only lead to an occasional call, in case one did affect the lyrics.
+ */
+export function observeLyrics(callback: () => void) {
+  if (lyricsCallbacks.length === 0) startObservingLyrics();
+  lyricsCallbacks.push(callback);
 }
 
 /**
