@@ -1,6 +1,6 @@
 import { LYRICS_SELECTOR, getContextText, hasKana, isJapanese, keepLyricsPosition, observeLyrics, sleep, t, withTimeout } from "@/utils";
 import { kuroshiroService } from "./kuroshiro.service";
-import { Song } from "@/translators/ai";
+import { Song, getLineKeys } from "@/translators/ai";
 import { toBatches } from "@/translators/google";
 import { CancelledError, getTranslationId, translatorService } from "./translator.service";
 import { settingService } from "./setting.service";
@@ -26,7 +26,7 @@ const SIDEBAR_SELECTOR = '.Root__right-sidebar';
 /** Without a value it is still loading, or failed. */
 type Conversion = { value?: string, failed?: boolean }
 
-type Line = { line: HTMLElement, original: HTMLElement, text: string, isJapanese: boolean }
+type Line = { line: HTMLElement, original: HTMLElement, text: string, key: string, isJapanese: boolean }
 
 /** Songs that an AI engine translates, by their lines. */
 type SongStates = Map<string, { failed: boolean, isRequesting: boolean, song: Song }>
@@ -133,7 +133,7 @@ export class RomajinService {
     await Promise.all(songs.filter((song) => this.songs.get(getSongKey(song))?.failed !== false).map(async (song) => {
       await translatorService.deleteSaved(song);
       this.songs.delete(getSongKey(song));
-      this.translations.delete(song.texts);
+      this.translations.delete(getLineKeys(song.texts));
     }));
     this.renderLyric(true);
     return songs.length > 0;
@@ -146,7 +146,7 @@ export class RomajinService {
       if (!failed) return;
       this.songs.delete(key);
       // May be there from Google, as a fallback.
-      this.translations.delete(song.texts);
+      this.translations.delete(getLineKeys(song.texts));
     });
   }
 
@@ -166,9 +166,9 @@ export class RomajinService {
     this.readings.use(JSON.stringify(kuroshiroSetting));
     if (this.translations.use(getTranslationId(translatorSetting))) this.songs = new Map();
 
-    lines.forEach(({ line, original, text, isJapanese }) => {
+    lines.forEach(({ line, original, text, key, isJapanese }) => {
       const reading = isJapanese ? this.readings.get(text) : undefined;
-      const translation = active && isJapanese ? this.translations.get(text) : undefined;
+      const translation = active && isJapanese ? this.translations.get(key) ?? this.translations.get(text) : undefined;
       this.renderSub(line, original, 'beforebegin', false, translation);
       this.renderSub(line, original, 'afterend', isFurigana, reading);
       original.toggleAttribute('data-romajin-replaced', isFurigana && Boolean(reading));
@@ -196,7 +196,10 @@ export class RomajinService {
       return original ? [{ line, original, text: original.textContent ?? '' }] : [];
     });
     const isJapaneseLine = this.getJapaneseLines(lines);
-    return lines.map((line, i) => ({ ...line, isJapanese: isJapaneseLine[i] }));
+    const keys = new Map<Element | null, string[]>();
+    const blocks = lines.map(({ line }) => line.closest(LYRICS_SELECTOR));
+    new Set(blocks).forEach((block) => keys.set(block, getLineKeys(lines.filter((_, i) => blocks[i] === block).map(({ text }) => text))));
+    return lines.map((line, i) => ({ ...line, key: keys.get(blocks[i])!.shift()!, isJapanese: isJapaneseLine[i] }));
   }
 
   /** Complete songs with Japanese lines, normally only one. */
@@ -211,7 +214,7 @@ export class RomajinService {
       title,
       artist: artists?.map(({ name }) => name).join(', '),
       lines: block.map(({ text }) => text).filter((text) => text.trim()),
-      texts: [...new Set(block.filter(({ isJapanese }) => isJapanese).map(({ text }) => text))],
+      texts: block.filter(({ isJapanese }) => isJapanese).map(({ text }) => text),
     })).filter(({ texts }) => texts.length > 0);
   }
 
@@ -294,7 +297,7 @@ export class RomajinService {
   private async loadSong(song: Song, isRequested: boolean) {
     const { songs } = this;
     const key = getSongKey(song);
-    if (songs.has(key) || song.texts.every((text) => this.translations.get(text) !== undefined)) return;
+    if (songs.has(key) || getLineKeys(song.texts).every((line) => this.translations.get(line) !== undefined)) return;
     const state = { failed: false, isRequesting: false, song };
     songs.set(key, state);
     try {
@@ -318,7 +321,7 @@ export class RomajinService {
       }
       // The settings changed, so this isn't what the user wants anymore.
       if (songs !== this.songs) return;
-      result.translations.forEach((value, text) => this.translations.set(text, value));
+      result.translations.forEach((value, line) => this.translations.set(line, value));
       if (result.isFallback) state.failed = true;
       else songs.delete(key);
     } catch (e) {

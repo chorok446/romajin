@@ -7,7 +7,7 @@ export type Song = {
   artist?: string
   /** All lines in order, including repeated ones. */
   lines: string[]
-  /** The different lines to translate. The others are only context. */
+  /** The lines to translate, also in order and including repeated ones. The others are only context. */
   texts: string[]
 }
 
@@ -18,8 +18,8 @@ type AiApi = {
   getAnswer(response: any): string | undefined
 }
 
-/** Models think for a while before they answer. */
-const TIMEOUT_MS = 90_000;
+/** Models think for a while before they answer, normally up to 20 seconds. Some requests never get an answer. */
+const TIMEOUT_MS = 45_000;
 const MAX_OUTPUT_TOKENS = 16_000;
 
 const SCHEMA = {
@@ -114,7 +114,7 @@ const LANGUAGE_NOTES: Record<string, string> = {
 Korean in particular:
 - 10代, 20代 and so on are ages: 십 대, 이십 대. Never 열대, which means the tropics. 二十歳 is 스무 살.
 - Use casual speech (반말) throughout, unless the narrator speaks politely in the original.
-- Leave out 나, 너 and other pronouns that Korean doesn't need. Prefer 너 or 그대 to 당신 for 君 and あなた, and don't use 그녀.
+- Keep people that the original names, above all with も, だけ, さえ or in a contrast: 君も is 너도, 僕だけ is 나만. Only leave out a plain subject like 僕は if the line before has the same one. Prefer 너 or 그대 to 당신 for 君 and あなた, and don't use 그녀.
 - Don't copy Japanese grammar: no ~해 버렸다 for every ~てしまう, no chains of ~의 for の, no ~하는 것 or ~인 채로 where a simple verb works. Choose particles and word order as in Korean songs.
 - Write idioms and set phrases as the Korean expression with the same meaning.
 - Examples of the original, a stiff translation and a natural one:
@@ -123,6 +123,7 @@ Korean in particular:
   強がりな僕のことを | 강한 척하는 나의 일을 | 강한 척하는 나를
   子供のままでいたい | 아이인 채로 있고 싶다 | 언제까지나 아이이고 싶어
   何度も名前を呼んだ | 몇 번이나 이름을 불렀다 | 이름을 부르고 또 불렀어
+  僕さえいなければ | 없으면 (wrong, 나만 is missing) | 나만 없으면
 `,
 };
 
@@ -130,26 +131,43 @@ function getSystemPrompt({ targetLanguage, translationStyle, instructions }: Tra
   const style = translationStyle === 'custom' ? instructions || STYLES.natural : STYLES[translationStyle];
   return `You translate Japanese song lyrics into ${getLanguageName(targetLanguage, 'en')}. Each translation is shown next to its original line while the song plays.
 
-The user sends the lines of a song in order as JSON. Translate every line that has an id, and return each id exactly once. Lines without an id are repeated or not Japanese, and only there for context.
+The user sends the lines of a song in order as JSON. Translate every line that has an id, and return each id exactly once. Lines without an id are not Japanese, and only there for context.
 
 - Read the whole song first, to understand its story, its feelings and who is speaking to whom.
+- The meaning comes first, natural wording second. Every line has to say everything that the original says: who, what, how, and what is emphasized. Rephrase freely, but don't drop or weaken anything for the sake of sounding natural.
+- Particles carry meaning. Keep what も (also, even), だけ and しか (only), さえ and すら (even), こそ (precisely), まで and なら add, and the person or thing they belong to.
 - Work out subjects and objects that Japanese leaves out from the context. Leave them out as well where that sounds natural.
 - Keep the narrator's voice and level of politeness the same throughout the song.
 - Translate what words mean in their context, not character by character. Take care with numbers, ages, counters, idioms and words with several meanings.
+- Translate repeated lines the same way each time, unless the lines around them change what they mean.
 - Every translation belongs to its own line: don't move content to other lines, and don't merge or split lines.
 - Don't add anything that isn't in the original, and no notes, readings or original text.
 ${LANGUAGE_NOTES[targetLanguage] ?? ''}
 Style: ${style}
 
-Before you answer, check every line: does it mean the same as the original, and would a native speaker who doesn't know the original find it natural?`;
+Before you answer, check every line: is everything from the original still there, and would a native speaker who doesn't know the original find it natural?`;
+}
+
+/**
+ * Tells repeated lines apart, which can mean something else each time. The first one is the text
+ * itself, so that it also works where only a part of the song is shown.
+ */
+export function getLineKeys(texts: string[]): string[] {
+  const counts = new Map<string, number>();
+  return texts.map((text) => {
+    const count = counts.get(text) ?? 0;
+    counts.set(text, count + 1);
+    return count === 0 ? text : `${text}\n${count}`;
+  });
 }
 
 function getPrompt({ title, artist, lines, texts }: Song): string {
-  const unseen = new Set(texts);
+  const translated = new Set(texts);
+  let id = 0;
   return JSON.stringify({
     title,
     artist,
-    lines: lines.map((text) => unseen.delete(text) ? { id: texts.indexOf(text) + 1, text } : { text }),
+    lines: lines.map((text) => translated.has(text) ? { id: ++id, text } : { text }),
   });
 }
 
@@ -195,8 +213,7 @@ export async function requestAi(engine: AiEngine, key: string, song: Song, setti
     if (!res.ok) throw await toError(engine, res);
     response = await res.json();
   } catch (e) {
-    // Trying again would be paid for again.
-    if (timeout.aborted && !signal.aborted) throw new TranslationError(`${engine} took too long`, 'busyHint', false);
+    if (timeout.aborted && !signal.aborted) throw new TranslationError(`${engine} took too long`, 'busyHint', true);
     throw e;
   }
   signal.throwIfAborted();

@@ -1,6 +1,6 @@
 import { AI_ENGINES } from "@/constants/AI_ENGINES";
 import { AiEngine, TranslateSettingModel } from "@/models/TranslateSettingModel";
-import { Song, requestAi } from "@/translators/ai";
+import { Song, getLineKeys, requestAi } from "@/translators/ai";
 import { requestGoogle, toBatches } from "@/translators/google";
 import { TranslationError } from "@/translators/TranslationError";
 import { retry } from "@/utils";
@@ -19,7 +19,7 @@ const TEST_TEXT = '夢を見る';
 export class CancelledError extends Error { }
 
 export type SongTranslation = {
-  /** By original line. */
+  /** By the keys from getLineKeys(). */
   translations: Map<string, string>
   /** From Google, because the chosen engine failed. */
   isFallback: boolean
@@ -33,7 +33,7 @@ export function getTranslationId({ engine, models, targetLanguage, translationSt
 
 const getConsentId = (setting: TranslateSettingModel) => JSON.stringify([setting.active, setting.fallback, getTranslationId(setting)]);
 const getStoreKey = (setting: TranslateSettingModel, { lines }: Song) => JSON.stringify([getTranslationId(setting), lines]);
-const toMap = (texts: string[], translations: string[]) => new Map(texts.map((text, i) => [text, translations[i]]));
+const toMap = (texts: string[], translations: string[]) => new Map(getLineKeys(texts).map((key, i) => [key, translations[i]]));
 
 /**
  * Rejects with a CancelledError when the settings change, so that nothing is sent anymore that the

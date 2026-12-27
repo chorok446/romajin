@@ -1,7 +1,7 @@
 const DATABASE = 'romajin';
 const STORE = 'translations';
 /** Increase it when the instructions for the engines improve, so that songs are translated again. */
-const VERSION = 2;
+const VERSION = 3;
 
 function toPromise<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {

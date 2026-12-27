@@ -31,7 +31,7 @@ Object.entries(KEY_HEADERS).forEach(([engine, [header, value]]) => {
     assert.equal(headers[header], value);
     assert.deepEqual(prompt, {
       title: 'Song', artist: 'Singer',
-      lines: [{ id: 1, text: '夢を見る' }, { text: 'Hello' }, { id: 2, text: '空が青い' }, { text: '♪' }, { text: '夢を見る' }],
+      lines: [{ id: 1, text: '夢を見る' }, { text: 'Hello' }, { id: 2, text: '空が青い' }, { text: '♪' }, { id: 3, text: '夢を見る' }],
     });
     assert.match(JSON.stringify(request), /into Korean.*십 대/s);
     if (engine === 'gemini') assert.equal(request.generationConfig.thinkingConfig.thinkingLevel, 'high');
@@ -172,11 +172,24 @@ test('translates songs again that were saved with older instructions', async (t)
   const [key] = await read((await read(indexedDB.open('romajin'))).transaction('translations').objectStore('translations').getAllKeys());
   const old = new IDBFactory();
   const request = old.open('romajin', 1);
-  request.onupgradeneeded = () => request.result.createObjectStore('translations').put(['old', 'old'], key);
+  request.onupgradeneeded = () => request.result.createObjectStore('translations').put(['old', 'old', 'old'], key);
   (await read(request)).close();
 
   const second = await start(t, { ...withEngine('gemini'), indexedDB: old });
   second.showLyrics(LINES);
   await until(() => second.translations().length);
   assert.deepEqual(second.translations(), TRANSLATED);
+});
+
+test('repeated lines can have different translations', async (t) => {
+  const app = await start(t, withEngine('gemini'));
+  app.aiReplies = [{ lines: [{ id: 1, text: 'first' }, { id: 2, text: 'other' }, { id: 3, text: 'second' }] }];
+  app.showLyrics(LINES);
+  await until(() => app.translations().length);
+  assert.deepEqual(app.translations(), ['first', 'other', 'second']);
+  // The panel doesn't tell which of them it shows.
+  app.document.getElementById('page').innerHTML = '<div class="Root__right-sidebar"><div style="--lyrics-color-active: red"><div dir="auto"><div>夢を見る</div></div></div></div>';
+  await until(() => app.translations().length === 1);
+  assert.deepEqual(app.translations(), ['first']);
+  assert.equal(app.aiRequests.length, 1);
 });
