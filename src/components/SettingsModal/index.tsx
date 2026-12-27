@@ -40,7 +40,7 @@ export default function SettingModal() {
     setStyle(settingService.getStyleSetting())
   }
 
-  const renderSize = (key: 'lyricsSize' | 'furiganaSize') => (
+  const renderSize = (key: 'lyricsSize' | 'furiganaSize' | 'translationSize') => (
     <label className='row'>
       {t(key)}
       <select value={style[key]} onChange={(e) => updateStyle({ [key]: e.target.value })}>
@@ -86,6 +86,7 @@ export default function SettingModal() {
           />
         </label>
         {translate.active && <TranslationSettings setting={translate} onChange={updateTranslate} />}
+        {translate.active && renderSize('translationSize')}
       </div>
       <h2>{t('reading')}</h2>
       <div className='group'>

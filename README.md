@@ -68,6 +68,7 @@ Open the profile menu and choose **Romajin Settings**. The extension uses Spotif
 | Enabled | Turns the translation on or off |
 | Engine | Google Translate, Gemini, OpenAI or Claude |
 | Translate to | Language of the translation. Spotify's language by default |
+| Translation size | Size of the translation above each line |
 | Script | Hiragana, katakana or romaji |
 | Display | Shows the reading above the kanji or below the line |
 | Furigana size | Size of the reading above the kanji |

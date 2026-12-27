@@ -9,6 +9,8 @@ const CINEMA_MODES = ['artwork', 'hero', 'canvas'];
 const LYRICS_SCALES = { small: '0.85', medium: '1', large: '1.15', extraLarge: '1.3' };
 /** Relative to the kanji below. */
 const FURIGANA_SIZES = { small: '0.32em', medium: '0.4em', large: '0.5em', extraLarge: '0.6em' };
+/** Relative to the original line. */
+const TRANSLATION_SIZES = { small: '0.45em', medium: '0.55em', large: '0.68em', extraLarge: '0.8em' };
 const SCROLL_KEYS = ['PageUp', 'PageDown', 'Home', 'End'];
 
 /**
@@ -119,7 +121,7 @@ export class LyricStyleService {
       root.toggleAttribute('data-romajin-sidebar', NATIVE_BUTTONS.some(({ key }) => getNativeButton(key)?.dataset.active === 'true'));
     });
     const applySettings = () => {
-      const { app, lyrics, hideSung, blur, lyricsSize, furiganaSize } = settingService.getStyleSetting();
+      const { app, lyrics, hideSung, blur, lyricsSize, furiganaSize, translationSize } = settingService.getStyleSetting();
       this.enabled = lyrics && !this.broken;
       setStyleActive('app', app);
       setStyleActive('lyrics', this.enabled);
@@ -128,6 +130,7 @@ export class LyricStyleService {
       keepLyricsPosition(() => {
         root.style.setProperty('--romajin-lyrics-scale', LYRICS_SCALES[lyricsSize]);
         root.style.setProperty('--romajin-furigana-size', FURIGANA_SIZES[furiganaSize]);
+        root.style.setProperty('--romajin-translation-size', TRANSLATION_SIZES[translationSize]);
       });
       update();
     };

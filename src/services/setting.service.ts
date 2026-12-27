@@ -78,7 +78,7 @@ export class SettingService {
   public getStyleSetting(): StyleSettingModel {
     const stored = this.read<StyleSettingModel>(this.styleSettingKey) ?? {};
     const isOn = (key: keyof StyleSettingModel) => stored[key] !== false;
-    const getSize = (key: 'lyricsSize' | 'furiganaSize') => Object.values<unknown>(TextSize).includes(stored[key]) ? stored[key]! : 'medium';
+    const getSize = (key: 'lyricsSize' | 'furiganaSize' | 'translationSize') => Object.values<unknown>(TextSize).includes(stored[key]) ? stored[key]! : 'medium';
     return {
       app: isOn('app'),
       lyrics: isOn('lyrics'),
@@ -86,6 +86,7 @@ export class SettingService {
       blur: isOn('blur'),
       lyricsSize: getSize('lyricsSize'),
       furiganaSize: getSize('furiganaSize'),
+      translationSize: getSize('translationSize'),
     }
   }
 

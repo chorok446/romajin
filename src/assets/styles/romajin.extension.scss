@@ -5,6 +5,11 @@
   opacity: 0.7;
 }
 
+/* The translation. Readings are below the line. */
+.romajin-sub[data-position="beforebegin"] {
+  font-size: var(--romajin-translation-size, 0.55em);
+}
+
 /* The furigana line repeats the original, so it takes its place. */
 [data-romajin-replaced] {
   display: none;

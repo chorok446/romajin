@@ -133,3 +133,16 @@ test('the settings dialog sets up an AI engine', async (t) => {
   await until(() => dialog.querySelector('textarea'));
   assert.ok(app.errors.every((error) => !error.includes('secret')));
 });
+
+test('the size of the translation can be changed while it is shown', async (t) => {
+  const app = await start(t, { storage: { 'romajin:style': '{"translationSize":"huge"}' } });
+  const getSize = () => app.document.documentElement.style.getPropertyValue('--romajin-translation-size');
+  assert.equal(getSize(), '0.55em');
+  const dialog = await openDialog(t, app);
+  const getSelect = () => [...dialog.querySelectorAll('label')].find(({ textContent }) => textContent.startsWith('번역 글자 크기'))?.querySelector('select');
+  getSelect().value = 'large';
+  getSelect().dispatchEvent(new app.window.Event('change', { bubbles: true }));
+  await until(() => getSize() === '0.68em');
+  dialog.querySelector('input').click();
+  await until(() => !getSelect());
+});

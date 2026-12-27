@@ -15,4 +15,5 @@ export type StyleSettingModel = {
   /** Only while `lyrics` is on, Spotify chooses the size otherwise. */
   lyricsSize: `${TextSize}`
   furiganaSize: `${TextSize}`
+  translationSize: `${TextSize}`
 }
