@@ -10,9 +10,12 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -31,7 +34,9 @@ jobs:
       run:
         shell: powershell
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install Spotify
         run: |
@@ -44,6 +49,7 @@ jobs:
           Write-Host "Spotify $version"
 
       # Its own installer asks questions, which nobody can answer here.
+      # Always the latest version, as users get. This job can only read, and the release does not use its files.
       - name: Install Spicetify
         env:
           GH_TOKEN: ${{ github.token }}
@@ -86,10 +92,13 @@ jobs:
     needs: [build, install-windows]
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Release romajin.js if it changed
         run: |
           if gh release download --repo "$GITHUB_REPOSITORY" --pattern romajin.js --output "$RUNNER_TEMP/released.js" && cmp "$RUNNER_TEMP/released.js" romajin.js; then
